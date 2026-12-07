@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Fichas de Trabajo · Metalúrgica Olivares</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          mo: { 50:'#eef4fb', 100:'#d5e3f4', 200:'#abc6e9', 300:'#6f9bd6', 400:'#3a74c0', 500:'#2462b3', 600:'#1557ab', 700:'#0b4ea2', 800:'#093f84', 900:'#072f63' },
+          ink: '#231f20'
+        },
+        fontFamily: { sans: ['Inter','Segoe UI','Roboto','Helvetica','Arial','sans-serif'] }
+      }
+    }
+  };
+</script>
+<style>
+  body { -webkit-font-smoothing: antialiased; }
+  .field-label { display:block; font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:#475569; margin-bottom:.25rem; }
+  .field-input { width:100%; border:1px solid #cbd5e1; border-radius:.5rem; padding:.55rem .75rem; background:#fff; font-size:.95rem; color:#0f172a; }
+  .field-input:focus { outline:none; border-color:#0b4ea2; box-shadow:0 0 0 3px rgba(11,78,162,.18); }
+  .card-sec { background:#fff; border:1px solid #e2e8f0; border-radius:.75rem; padding:1.25rem; }
+  .sec-title { font-size:.8rem; font-weight:700; color:#0b4ea2; text-transform:uppercase; letter-spacing:.06em; border-bottom:2px solid #d6e4f5; padding-bottom:.4rem; margin-bottom:1rem; }
+  .chip { padding:.4rem .85rem; border-radius:9999px; font-size:.85rem; font-weight:600; border:1px solid #cbd5e1; background:#fff; color:#334155; white-space:nowrap; }
+  .chip.active { background:#0b4ea2; border-color:#0b4ea2; color:#fff; }
+  .badge { display:inline-flex; align-items:center; gap:.35rem; padding:.25rem .65rem; border-radius:9999px; font-size:.78rem; font-weight:700; border:1px solid transparent; white-space:nowrap; cursor:pointer; }
+  .badge .dot { width:.55rem; height:.55rem; border-radius:9999px; }
+  .st-pendiente     { background:#fef9c3; color:#854d0e; border-color:#fde047; } .st-pendiente .dot     { background:#eab308; }
+  .st-realizado     { background:#dbeafe; color:#1e40af; border-color:#93c5fd; } .st-realizado .dot     { background:#2563eb; }
+  .st-presupuestado { background:#ffedd5; color:#9a3412; border-color:#fdba74; } .st-presupuestado .dot { background:#f97316; }
+  .st-cobrado       { background:#dcfce7; color:#166534; border-color:#86efac; } .st-cobrado .dot       { background:#16a34a; }
+  .estado-opt { border:2px solid #e2e8f0; border-radius:.6rem; padding:.6rem .75rem; cursor:pointer; font-weight:600; font-size:.9rem; display:flex; align-items:center; gap:.5rem; background:#fff; }
+  .estado-opt input { accent-color:#0b4ea2; }
+  .estado-opt.sel-pendiente     { border-color:#eab308; background:#fefce8; }
+  .estado-opt.sel-realizado     { border-color:#2563eb; background:#eff6ff; }
+  .estado-opt.sel-presupuestado { border-color:#f97316; background:#fff7ed; }
+  .estado-opt.sel-cobrado       { border-color:#16a34a; background:#f0fdf4; }
+  .hidden-view { display:none !important; }
+  #print-area { display:none; }
+
+  /* =================== IMPRESIÓN A4 =================== */
+  @page { size: A4; margin: 12mm; }
+  @media print {
+    body { background:#fff !important; }
+    body > *:not(#print-area) { display:none !important; }
+    #print-area { display:block !important; color:#000; font-size:10.5pt; }
+    .pa-box { border:1px solid #0b4ea2; border-radius:4px; padding:6px 8px; margin-bottom:6px; page-break-inside:avoid; }
+    .pa-label { font-size:7.5pt; font-weight:700; text-transform:uppercase; color:#0b4ea2; letter-spacing:.04em; }
+    .pa-val { min-height:14pt; white-space:pre-wrap; }
+    .pa-big { min-height:70pt; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+<!-- ==========================================================================
+     LOGO CORPORATIVO (isotipo "MO" + "METALURGICA OLIVARES")
+     --------------------------------------------------------------------------
+     El logo oficial está vectorizado en SVG dentro del script (constantes
+     LOGO_PATH_AZUL y LOGO_PATH_NEGRO, función logoSVG()). Se ve nítido en
+     cualquier tamaño y al imprimir. Variantes: 'iso' (solo MO), 'marca'
+     (solo texto), 'completo' (MO arriba + texto).
+     Para reemplazarlo por tu archivo real:
+       1) Copiá "logo.png" junto a este index.html.
+       2) En el script, cambiá LOGO_IMG = null  por  LOGO_IMG = 'logo.png';
+          (también acepta Base64: LOGO_IMG = 'data:image/png;base64,iVBOR...';)
+     Se usa en el login, la barra superior y la hoja impresa.
+     ========================================================================== -->
+
+<!-- ======================= PANTALLA DE CARGA ======================= -->
+<div id="view-loading" class="min-h-screen flex items-center justify-center">
+  <div class="text-center text-mo-700">
+    <div class="w-10 h-10 border-4 border-mo-200 border-t-mo-700 rounded-full animate-spin mx-auto mb-3"></div>
+    <p class="text-sm font-medium">Conectando…</p>
+  </div>
+</div>
+
+<!-- ======================= LOGIN ======================= -->
+<div id="view-login" class="hidden-view min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-mo-900 via-mo-800 to-mo-600">
+  <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden">
+    <div class="bg-white border-b-4 border-mo-700 px-6 pt-7 pb-5 text-center">
+      <div class="h-44 flex justify-center" data-logo="completo"></div>
+      <h1 class="sr-only">Metalúrgica Olivares - Al servicio de la hidráulica</h1>
+    </div>
+    <form id="login-form" class="px-6 py-6 space-y-4">
+      <p class="text-sm text-slate-600 text-center -mt-1">Sistema de Fichas de Trabajo · Acceso privado</p>
+      <div>
+        <label class="field-label" for="login-email">Correo electrónico</label>
+        <input id="login-email" type="email" autocomplete="username" required class="field-input">
+      </div>
+      <div>
+        <label class="field-label" for="login-pass">Contraseña</label>
+        <input id="login-pass" type="password" autocomplete="current-password" required class="field-input">
+      </div>
+      <p id="login-error" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+      <button id="login-btn" type="submit" class="w-full bg-mo-700 hover:bg-mo-800 text-white font-semibold py-2.5 rounded-lg transition">Ingresar</button>
+      <button id="reset-btn" type="button" class="w-full text-xs text-mo-600 hover:underline">¿Olvidaste tu contraseña?</button>
+    </form>
+  </div>
+</div>
+
+<!-- ======================= APP (logueado) ======================= -->
+<div id="view-app" class="hidden-view">
+  <!-- Barra superior -->
+  <header class="bg-white border-b-4 border-mo-700 shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex items-center gap-3">
+      <div class="h-9 sm:h-10 shrink-0" data-logo="iso"></div>
+      <div class="h-8 sm:h-10 min-w-0 hidden min-[420px]:block" data-logo="marca"></div>
+      <h1 class="sr-only">Metalúrgica Olivares - Al servicio de la hidráulica</h1>
+      <div class="ml-auto flex items-center gap-2 sm:gap-3">
+        <span id="sync-dot" title="Sincronización" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span class="text-sm text-ink whitespace-nowrap"><span class="hidden sm:inline">Hola, </span><b id="user-name">—</b></span>
+        <button id="logout-btn" class="text-xs font-semibold text-mo-700 border border-mo-300 hover:bg-mo-50 px-3 py-1.5 rounded-md">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ TABLERO ============ -->
+  <main id="view-board" class="max-w-7xl mx-auto px-4 py-5">
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <h2 class="text-xl font-bold text-mo-900">Fichas de Trabajo</h2>
+      <button id="new-btn" class="ml-auto bg-mo-700 hover:bg-mo-800 text-white font-semibold px-4 py-2 rounded-lg shadow-sm">+ Nueva ficha</button>
+    </div>
+
+    <!-- Contadores por estado -->
+    <div id="counters" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"></div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-3 mb-4 flex flex-col md:flex-row gap-3 md:items-center">
+      <input id="search" type="search" placeholder="Buscar por cliente, N° de ficha o componente…" class="field-input md:max-w-md">
+      <div id="filters" class="flex gap-2 overflow-x-auto pb-1 md:pb-0"></div>
+    </div>
+
+    <!-- Tabla (escritorio) -->
+    <div class="hidden lg:block bg-white border border-slate-200 rounded-xl overflow-visible">
+      <table class="w-full text-sm">
+        <thead class="bg-mo-50 text-mo-800 text-xs uppercase tracking-wide">
+          <tr>
+            <th class="text-left px-3 py-2.5">N° Ficha</th>
+            <th class="text-left px-3 py-2.5">Fecha</th>
+            <th class="text-left px-3 py-2.5">Cliente</th>
+            <th class="text-left px-3 py-2.5">Componente</th>
+            <th class="text-left px-3 py-2.5">Estado</th>
+            <th class="text-right px-3 py-2.5">Costo</th>
+            <th class="text-right px-3 py-2.5">Precio a cobrar</th>
+            <th class="text-left px-3 py-2.5">Última edición</th>
+            <th class="px-3 py-2.5"></th>
+          </tr>
+        </thead>
+        <tbody id="table-body" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+    <!-- Tarjetas (móvil / tablet) -->
+    <div id="cards" class="lg:hidden grid sm:grid-cols-2 gap-3"></div>
+
+    <p id="empty" class="hidden text-center text-slate-500 py-10">No hay fichas que coincidan.</p>
+  </main>
+
+  <!-- ============ FORMULARIO ============ -->
+  <section id="view-form" class="hidden-view max-w-5xl mx-auto px-4 py-5">
+    <div class="flex items-center gap-3 mb-4">
+      <button id="back-btn" class="text-mo-700 hover:bg-mo-100 rounded-lg px-3 py-1.5 font-semibold">← Volver</button>
+      <h2 id="form-title" class="text-xl font-bold text-mo-900">Nueva ficha</h2>
+    </div>
+
+    <form id="ficha-form" class="space-y-4" autocomplete="off">
+      <!-- Encabezado ficha -->
+      <div class="card-sec">
+        <div class="grid md:grid-cols-3 gap-4">
+          <div>
+            <label class="field-label" for="f-numero">N° de Ficha</label>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-mo-800">N°</span>
+              <input id="f-numero" type="number" min="1" step="1" class="field-input font-mono font-bold text-lg" placeholder="Automático">
+            </div>
+            <p id="numero-hint" class="text-xs text-slate-500 mt-1">Dejalo vacío para numeración automática.</p>
+          </div>
+          <div class="md:col-span-2">
+            <span class="field-label">Estado del trabajo</span>
+            <div id="estado-opts" class="grid grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+        <p id="audit-info" class="text-xs text-slate-500 mt-3"></p>
+      </div>
+
+      <!-- Datos operativos -->
+      <div class="card-sec">
+        <div class="sec-title">Datos operativos</div>
+        <div class="grid md:grid-cols-3 gap-4">
+          <div>
+            <label class="field-label" for="f-acargo">Reparación a cargo de</label>
+            <input id="f-acargo" list="dl-taller" class="field-input">
+          </div>
+          <div>
+            <label class="field-label" for="f-fechaIngreso">Fecha de ingreso</label>
+            <input id="f-fechaIngreso" type="date" class="field-input">
+          </div>
+          <div>
+            <label class="field-label" for="f-cliente">Cliente *</label>
+            <input id="f-cliente" required class="field-input">
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <span class="field-label">Se trata de</span>
+          <div id="comp-opts" class="flex flex-wrap gap-2"></div>
+          <div class="mt-2 max-w-sm">
+            <input id="f-otro" class="field-input" placeholder="Otro (opcional)">
+          </div>
+        </div>
+
+        <div class="grid gap-4 mt-4">
+          <div>
+            <label class="field-label" for="f-observaciones">Observaciones / Diagnóstico del cliente</label>
+            <textarea id="f-observaciones" rows="3" class="field-input"></textarea>
+          </div>
+          <div>
+            <label class="field-label" for="f-indicacion">Indicación del trabajo</label>
+            <input id="f-indicacion" class="field-input">
+          </div>
+          <div>
+            <label class="field-label" for="f-reparacion">Reparación consta de</label>
+            <textarea id="f-reparacion" rows="7" class="field-input"></textarea>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="field-label" for="f-operario">Firma / Nombre del operario</label>
+              <input id="f-operario" list="dl-taller" class="field-input">
+            </div>
+            <div>
+              <label class="field-label" for="f-fechaFin">Fecha de finalización</label>
+              <input id="f-fechaFin" type="date" class="field-input">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Administrativa -->
+      <div class="card-sec border-mo-200 bg-mo-50/40">
+        <div class="sec-title">Sección administrativa <span class="normal-case font-medium text-slate-500 tracking-normal">· uso interno</span></div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div>
+            <label class="field-label" for="f-costo">Costo interno del trabajo ($) <span class="normal-case text-slate-400 font-medium">· no se imprime</span></label>
+            <input id="f-costo" type="number" min="0" step="0.01" class="field-input" placeholder="0,00">
+          </div>
+          <div>
+            <label class="field-label" for="f-precio">Precio a cobrar al cliente ($)</label>
+            <input id="f-precio" type="number" min="0" step="0.01" class="field-input" placeholder="0,00">
+          </div>
+          <div class="md:col-span-2">
+            <label class="field-label" for="f-notasCobro">Notas de cobro / facturación</label>
+            <input id="f-notasCobro" class="field-input" placeholder="Ej.: Factura A 0001-00001234 · Remito 567 · Pagó 50% seña">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-3 justify-end pb-10">
+        <button type="button" id="delete-btn" class="hidden mr-auto text-red-700 hover:bg-red-50 border border-red-200 px-4 py-2 rounded-lg font-semibold">Eliminar</button>
+        <label class="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" id="print-precio" checked class="accent-mo-700"> Incluir precio al imprimir</label>
+        <button type="button" id="print-btn" class="border border-mo-300 text-mo-800 hover:bg-mo-50 px-4 py-2 rounded-lg font-semibold">🖨 Imprimir</button>
+        <button type="submit" id="save-btn" class="bg-mo-700 hover:bg-mo-800 text-white px-6 py-2 rounded-lg font-semibold shadow-sm">Guardar</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<datalist id="dl-taller"></datalist>
+
+<!-- Menú flotante para cambiar estado con un clic -->
+<div id="estado-menu" class="hidden fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 w-56"></div>
+
+<!-- Aviso flotante -->
+<div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg"></div>
+
+<!-- Hoja para imprimir (se completa por JS) -->
+<div id="print-area"></div>
+
+<script type="module">
+/* ==========================================================================
+   1) CONFIGURACIÓN DE FIREBASE  ←←← PEGÁ ACÁ LAS CREDENCIALES DE TU PROYECTO
+   (Consola de Firebase → ⚙ Configuración del proyecto → Tus apps → Web → "Config")
+   ========================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDX5KvCPTzaIqg974eqTIe06ESLQZ4xStc",
+  authDomain: "metalurgica-olivares.firebaseapp.com",
+  projectId: "metalurgica-olivares",
+  storageBucket: "metalurgica-olivares.firebasestorage.app",
+  messagingSenderId: "180658311254",
+  appId: "1:180658311254:web:96d4f2eccb752e47362bf7"
+};
+
+/* ==========================================================================
+   2) USUARIOS AUTORIZADOS (correo → nombre que se muestra)
+   Deben coincidir EXACTAMENTE (en minúsculas) con los correos creados en
+   Firebase Authentication y con la lista de las Reglas de Firestore.
+   ========================================================================== */
+const USUARIOS = {
+  "leaolivares@gmail.com": "Leandro",
+  "laura@CAMBIAR.com":   "Laura",
+  "donatopergolis@gmail.com":  "Donato"
+};
+
+/* Nombres para el selector rápido "Reparación a cargo de" / "Operario".
+   Podés agregar operarios del taller que no usan el sistema. */
+const PERSONAL_TALLER = ["Leandro", "Laura", "Donato"];
+
+/* Logo: null = usa el logo oficial vectorizado (más abajo). Para usar un archivo en su lugar:
+   const LOGO_IMG = 'logo.png';   o   const LOGO_IMG = 'data:image/png;base64,...'; */
+const LOGO_IMG = null;
+
+/* ========================================================================== */
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+         collection, doc, query, orderBy, onSnapshot, addDoc, updateDoc, deleteDoc,
+         runTransaction, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+// Caché local: la app sigue funcionando con mala señal en el taller y sincroniza al volver la conexión.
+const db   = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+const fichasCol  = collection(db, "fichas");
+const contadorRef = doc(db, "config", "contador");
+
+/* ---------------- Constantes de la ficha ---------------- */
+const ESTADOS = {
+  pendiente:     { label: "Trabajo Pendiente",     corto: "Pendientes",     emoji: "🟡" },
+  realizado:     { label: "Trabajo Realizado",     corto: "Realizados",     emoji: "🔵" },
+  presupuestado: { label: "Trabajo Presupuestado", corto: "Presupuestados", emoji: "🟠" },
+  cobrado:       { label: "Trabajo Cobrado",       corto: "Cobrados",       emoji: "🟢" }
+};
+const COMPONENTES = ["Cilindro", "Bomba", "Manguera", "Motor", "Comando"];
+
+/* ---------------- Estado de la app ---------------- */
+let fichas = [];
+let filtroEstado = "todos";
+let editandoId = null;
+let unsubFichas = null;
+let usuarioNombre = "";
+
+/* ---------------- Utilidades ---------------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const fmtNum = (n) => "N° " + String(n ?? "").padStart(4, "0");
+const fmtMoney = (v) => (v === null || v === undefined || v === "") ? "—"
+  : "$ " + Number(v).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtFecha = (iso) => { if (!iso) return "—"; const [y,m,d] = iso.split("-"); return `${d}/${m}/${y}`; };
+const fmtTs = (ts) => ts?.toDate ? ts.toDate().toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "";
+const hoyISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const numOrNull = (v) => v === "" || v === null ? null : Number(v);
+const componentesTexto = (f) => [...(f.componentes || []), f.otro].filter(Boolean).join(", ") || "—";
+const nombreDe = (email) => USUARIOS[(email || "").toLowerCase()] || email;
+
+function toast(msg, ms = 2600) {
+  const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), ms);
+}
+function showView(id) {
+  ["view-loading", "view-login", "view-app"].forEach(v => $(v).classList.toggle("hidden-view", v !== id));
+}
+function badgeHTML(estado, extra = "") {
+  const e = ESTADOS[estado] || ESTADOS.pendiente;
+  return `<span class="badge st-${estado in ESTADOS ? estado : "pendiente"}" ${extra}><span class="dot"></span>${e.label}</span>`;
+}
+
+/* ---------------- Logo oficial (vectorizado del archivo original) ---------------- */
+const LOGO_AZUL = "#0B4EA2", LOGO_NEGRO = "#231F20";
+const LOGO_PATH_AZUL  = "M134.7 443.1C140.3 440.3 146.2 434.1 149.9 427.0C151.6 423.8 173.2 365.5 197.9 297.4C222.6 229.2 243.4 172.0 244.2 170.1C245.6 166.6 245.6 166.6 261.9 212.6C270.9 237.8 279.6 261.3 281.2 264.8C289.0 281.4 306.2 292.0 325.1 292.0C344.0 292.0 361.0 281.4 368.9 264.6C370.5 261.3 379.1 237.9 388.1 212.8C397.0 187.6 404.6 167.0 405.0 167.0C405.3 167.0 419.3 205.4 436.0 252.2C452.6 299.1 467.6 340.3 469.2 343.6C475.0 355.7 487.4 366.4 501.0 371.0C507.0 373.0 508.7 373.1 568.3 372.8L629.5 372.5L635.5 369.7C649.5 363.2 656.7 349.9 654.1 335.5C651.9 323.8 646.7 316.7 637.0 312.1L631.5 309.5L578.2 309.0L524.9 308.5L487.5 203.6C463.9 137.6 448.9 97.0 447.0 94.0C432.8 71.9 404.3 64.7 380.9 77.1C374.4 80.6 365.7 89.2 361.8 96.0C360.4 98.5 351.7 121.8 342.4 147.8C333.2 173.7 325.3 195.0 325.0 195.0C324.7 195.0 317.3 174.9 308.6 150.2C299.8 125.6 291.1 102.2 289.2 98.2C283.1 85.5 270.4 75.2 257.0 72.1C251.2 70.8 239.8 70.8 234.0 72.1C221.0 75.1 207.9 85.4 202.1 97.1C200.4 100.6 174.5 171.4 144.4 254.5C87.1 413.0 87.4 412.3 89.9 421.7C92.6 431.5 102.9 441.5 113.6 444.5C120.2 446.4 129.5 445.8 134.7 443.1ZM782.3 444.5C802.9 440.1 819.5 423.8 824.5 402.9C826.7 393.4 826.7 289.6 824.5 280.1C819.5 259.2 802.9 242.9 782.3 238.5C772.1 236.3 588.8 236.3 578.5 238.5C567.8 240.8 559.5 245.3 551.4 253.4C540.5 264.2 535.0 277.1 535.0 291.7L535.0 298.0L637.2 298.2L739.5 298.5L745.1 301.1C752.0 304.4 758.0 310.2 761.7 317.2C764.5 322.5 764.5 322.6 764.5 341.5C764.5 360.4 764.5 360.5 761.7 365.8C758.0 372.8 752.0 378.6 745.1 381.9L739.5 384.5L637.2 384.8L535.0 385.0L535.0 391.3C535.0 405.9 540.5 418.8 551.4 429.6C559.4 437.6 567.7 442.2 578.0 444.4C587.8 446.5 772.4 446.6 782.3 444.5Z";
+const LOGO_PATH_NEGRO = "M180.0 708.0C182.0 706.6 182.5 705.4 182.5 701.9C182.5 697.7 182.3 697.4 176.8 693.6C173.4 691.3 171.0 688.9 171.0 687.8C171.0 685.5 174.1 683.9 178.2 684.2C180.6 684.4 181.5 684.1 181.5 683.0C181.5 680.8 172.6 680.4 169.5 682.4C164.1 686.0 165.6 692.6 172.9 696.5C178.4 699.5 179.5 701.2 178.0 704.0C176.7 706.4 173.7 707.3 170.0 706.5C167.4 705.9 167.0 706.1 167.0 707.9C167.0 711.3 175.2 711.4 180.0 708.0ZM319.1 710.0C320.3 710.0 321.0 709.3 321.0 708.2C321.0 706.7 320.1 706.4 315.4 706.4C310.4 706.5 309.6 706.2 306.9 703.2C299.2 694.6 307.7 680.9 318.3 684.9C320.9 685.9 321.1 685.8 320.8 683.8C320.5 681.8 319.8 681.5 315.0 681.2C306.2 680.8 300.4 685.5 299.3 693.9C298.7 698.6 301.7 705.7 305.2 707.9C307.8 709.6 313.8 711.0 315.8 710.4C316.6 710.2 318.0 710.0 319.1 710.0ZM368.9 707.1C375.8 700.6 374.7 687.2 367.0 682.6C362.9 680.3 354.9 680.5 351.6 683.1C344.3 688.8 344.0 701.1 350.9 707.4C355.3 711.4 364.4 711.3 368.9 707.1ZM713.1 706.8C715.4 703.8 716.0 700.4 716.0 689.9C716.0 681.9 715.8 681.0 714.1 681.0C712.5 681.0 712.2 682.1 711.8 691.2C711.3 702.6 710.2 705.7 706.4 706.6C699.7 708.3 697.0 703.2 697.0 689.2C697.0 681.7 696.8 681.0 695.0 681.0C693.1 681.0 693.0 681.7 693.0 690.2C693.0 700.2 694.2 706.1 696.5 708.0C700.6 711.4 710.2 710.7 713.1 706.8ZM788.8 710.0C789.4 710.0 790.0 709.2 790.0 708.2C790.0 706.7 789.1 706.4 784.4 706.4C779.4 706.5 778.6 706.2 775.9 703.2C771.8 698.6 771.8 692.1 775.9 688.0C779.4 684.5 783.0 683.5 787.0 684.8C789.8 685.8 790.0 685.7 790.0 683.4C790.0 681.1 789.7 681.0 784.5 681.0C773.1 681.0 768.5 686.3 768.9 698.8C769.1 705.4 778.3 711.8 785.5 710.4C786.6 710.2 788.1 710.0 788.8 710.0ZM98.7 706.5L100.4 703.0L107.6 703.0L114.8 703.0L116.0 706.5C116.9 709.2 117.7 710.0 119.5 710.0L121.9 710.0L118.4 701.8C116.4 697.2 113.7 690.7 112.3 687.2C110.3 682.2 109.4 681.0 107.5 681.0C105.3 681.0 105.1 681.4 94.3 706.8C93.1 709.8 93.1 710.0 95.0 710.0C96.3 710.0 97.6 708.8 98.7 706.5ZM147.0 708.0C147.0 706.2 146.3 706.0 141.0 706.0L135.0 706.0L135.0 693.5C135.0 681.7 134.9 681.0 133.0 681.0C131.1 681.0 131.0 681.7 131.0 695.5L131.0 710.0L139.0 710.0C146.3 710.0 147.0 709.8 147.0 708.0ZM210.0 708.0C210.0 706.2 209.3 706.0 204.0 706.0L198.0 706.0L198.0 701.5L198.0 697.0L203.5 697.0C208.3 697.0 209.0 696.8 209.0 695.0C209.0 693.2 208.3 693.0 203.5 693.0L198.0 693.0L198.0 689.0L198.0 685.0L204.0 685.0C209.3 685.0 210.0 684.8 210.0 683.0C210.0 681.2 209.3 681.0 202.0 681.0L194.0 681.0L194.0 695.5L194.0 710.0L202.0 710.0C209.3 710.0 210.0 709.8 210.0 708.0ZM225.0 703.5C225.0 697.3 225.1 697.0 227.4 697.0C230.5 697.0 231.9 698.5 234.9 704.8C236.8 708.8 237.9 710.0 239.6 710.0L241.9 710.0L239.1 704.0C237.5 700.7 235.7 697.4 235.1 696.6C234.1 695.5 234.3 695.0 236.0 694.5C238.6 693.7 240.2 689.7 239.4 686.3C238.5 683.0 233.7 681.0 226.5 681.0L221.0 681.0L221.0 695.5C221.0 709.3 221.1 710.0 223.0 710.0C224.8 710.0 225.0 709.3 225.0 703.5ZM269.8 696.2C272.6 688.6 275.0 682.1 275.0 681.7C275.0 681.3 274.1 681.0 273.1 681.0C271.6 681.0 270.3 683.4 266.8 693.0C264.5 699.6 262.2 705.0 261.9 705.0C261.6 705.0 259.7 700.2 257.6 694.2C253.2 681.4 252.8 680.7 250.3 681.2C248.5 681.5 248.8 682.6 253.8 695.8C258.9 709.0 259.5 710.0 261.9 710.0C264.3 710.0 264.9 709.0 269.8 696.2ZM288.0 695.5C288.0 681.7 287.9 681.0 286.0 681.0C284.1 681.0 284.0 681.7 284.0 695.5C284.0 709.3 284.1 710.0 286.0 710.0C287.9 710.0 288.0 709.3 288.0 695.5ZM335.0 695.5C335.0 681.7 334.9 681.0 333.0 681.0C331.1 681.0 331.0 681.7 331.0 695.5C331.0 709.3 331.1 710.0 333.0 710.0C334.9 710.0 335.0 709.3 335.0 695.5ZM411.9 708.2C417.2 705.6 419.4 701.8 419.4 695.7C419.4 686.2 413.0 681.0 401.5 681.0L396.0 681.0L396.0 695.5L396.0 710.0L402.2 710.0C406.2 710.0 409.7 709.4 411.9 708.2ZM447.0 708.0C447.0 706.2 446.3 706.0 441.0 706.0L435.0 706.0L435.0 701.5L435.0 697.0L440.5 697.0C445.3 697.0 446.0 696.8 446.0 695.0C446.0 693.2 445.3 693.0 440.5 693.0L435.0 693.0L435.0 689.0L435.0 685.0L441.0 685.0C446.3 685.0 447.0 684.8 447.0 683.0C447.0 681.2 446.3 681.0 439.0 681.0L431.0 681.0L431.0 695.5L431.0 710.0L439.0 710.0C446.3 710.0 447.0 709.8 447.0 708.0ZM486.0 708.0C486.0 706.2 485.3 706.0 480.0 706.0L474.0 706.0L474.0 693.5C474.0 681.7 473.9 681.0 472.0 681.0C470.1 681.0 470.0 681.7 470.0 695.5L470.0 710.0L478.0 710.0C485.3 710.0 486.0 709.8 486.0 708.0ZM498.4 706.5L499.9 703.0L507.0 703.0L514.1 703.0L515.6 706.5C516.5 708.8 517.7 710.0 519.0 710.0C520.1 710.0 521.0 709.7 521.0 709.3C521.0 708.9 518.4 702.4 515.2 694.8C510.0 682.2 509.3 681.0 507.1 681.2C505.0 681.5 503.9 683.4 498.9 695.4C495.6 703.0 493.0 709.5 493.0 709.6C493.0 709.8 493.9 710.0 495.0 710.0C496.3 710.0 497.5 708.8 498.4 706.5ZM547.0 703.5L547.0 697.0L553.5 697.0L560.0 697.0L560.0 703.5C560.0 709.8 560.1 710.0 562.5 710.0L565.0 710.0L565.0 695.5L565.0 681.0L562.5 681.0C560.1 681.0 560.0 681.3 560.0 687.0L560.0 693.0L553.5 693.0L547.0 693.0L547.0 687.0C547.0 681.3 546.9 681.0 544.5 681.0L542.0 681.0L542.0 695.5L542.0 710.0L544.5 710.0C546.9 710.0 547.0 709.8 547.0 703.5ZM581.0 695.5C581.0 681.7 580.9 681.0 579.0 681.0C577.1 681.0 577.0 681.7 577.0 695.5C577.0 709.3 577.1 710.0 579.0 710.0C580.9 710.0 581.0 709.3 581.0 695.5ZM609.8 708.0C619.8 703.5 619.3 688.0 609.0 682.8C606.8 681.6 603.2 681.0 599.2 681.0L593.0 681.0L593.0 695.5L593.0 710.0L599.2 710.0C603.3 710.0 607.0 709.3 609.8 708.0ZM632.0 703.5C632.0 697.3 632.1 697.0 634.3 697.0C637.2 697.0 639.1 699.1 641.8 705.2C643.3 708.7 644.4 710.0 645.9 710.0C648.6 710.0 648.5 709.8 644.7 701.9L641.5 695.3L643.8 693.6C646.0 691.9 646.8 686.8 645.2 684.3C644.0 682.3 639.2 681.0 633.4 681.0L628.0 681.0L628.0 695.5C628.0 709.3 628.1 710.0 630.0 710.0C631.8 710.0 632.0 709.3 632.0 703.5ZM661.0 706.5L662.2 703.0L669.5 703.0L676.9 703.0L678.1 706.5C679.1 709.1 680.0 710.0 681.7 710.0L684.0 710.0L682.1 705.2C674.0 685.1 672.1 681.5 669.8 681.2C667.7 680.9 666.9 682.2 661.4 695.5C655.4 709.5 655.3 710.0 657.5 710.0C659.3 710.0 660.1 709.2 661.0 706.5ZM744.0 708.0C744.0 706.2 743.3 706.0 738.0 706.0L732.0 706.0L732.0 693.5C732.0 681.7 731.9 681.0 730.0 681.0C728.1 681.0 728.0 681.7 728.0 695.5L728.0 710.0L736.0 710.0C743.3 710.0 744.0 709.8 744.0 708.0ZM758.0 695.5C758.0 681.7 757.9 681.0 756.0 681.0C754.1 681.0 754.0 681.7 754.0 695.5C754.0 709.3 754.1 710.0 756.0 710.0C757.9 710.0 758.0 709.3 758.0 695.5ZM802.9 706.5L804.1 703.0L811.5 703.0L818.8 703.0L820.0 706.5C820.9 709.2 821.7 710.0 823.5 710.0C825.9 710.0 825.8 709.9 821.4 699.2C818.9 693.3 816.1 686.8 815.3 684.8C814.2 682.0 813.2 681.0 811.5 681.0C809.3 681.0 809.1 681.4 798.3 706.8C797.0 709.9 797.1 710.0 799.3 710.0C801.0 710.0 801.9 709.1 802.9 706.5ZM355.4 705.8C352.2 704.3 350.5 700.3 350.6 694.7C350.6 690.4 351.1 689.3 353.8 686.8C357.3 683.7 359.5 683.4 363.5 685.2C366.8 686.7 369.0 690.8 369.0 695.5C369.0 704.1 362.3 709.2 355.4 705.8ZM400.0 695.5L400.0 685.0L404.6 685.0C410.8 685.0 415.0 689.0 415.0 694.9C415.0 702.7 411.7 706.0 404.0 706.0L400.0 706.0L400.0 695.5ZM597.0 695.5L597.0 685.0L601.0 685.0C606.5 685.0 609.6 686.7 611.5 690.7C613.6 695.1 612.8 700.3 609.5 703.6C607.6 705.5 606.0 706.0 602.0 706.0L597.0 706.0L597.0 695.5ZM102.6 696.8C103.0 695.5 104.2 692.5 105.2 690.0C107.4 685.0 107.5 685.1 110.9 693.8L113.0 699.0L107.4 699.0C102.1 699.0 101.9 698.9 102.6 696.8ZM502.0 698.3C502.0 697.0 506.5 686.0 507.0 686.0C507.5 686.0 512.0 697.0 512.0 698.3C512.0 698.7 509.8 699.0 507.0 699.0C504.2 699.0 502.0 698.7 502.0 698.3ZM666.1 693.8C669.3 685.5 669.7 685.1 670.8 688.0C671.3 689.4 672.5 692.2 673.4 694.4C674.3 696.5 675.0 698.4 675.0 698.6C675.0 698.8 672.5 699.0 669.5 699.0L664.0 699.0L666.1 693.8ZM806.0 698.6C806.0 698.4 806.7 696.5 807.6 694.4C808.5 692.2 809.7 689.4 810.2 688.0C811.3 685.1 811.7 685.5 814.9 693.8L817.0 699.0L811.5 699.0C808.5 699.0 806.0 698.8 806.0 698.6ZM225.7 693.4C225.3 693.0 225.0 690.9 225.0 688.8C225.0 685.1 225.1 685.0 228.8 685.0C230.9 685.0 233.1 685.5 233.8 686.2C235.4 687.8 235.3 690.5 233.8 691.8C232.0 693.1 226.6 694.2 225.7 693.4ZM632.0 689.6L632.0 685.0L635.8 685.0C639.9 685.0 642.0 686.4 642.0 689.1C642.0 691.4 640.2 692.7 635.8 693.5L632.0 694.2L632.0 689.6ZM672.5 676.0L675.4 673.0L672.9 673.0C671.2 673.0 669.9 674.0 668.7 676.0C667.3 678.3 667.2 679.0 668.3 679.0C669.0 679.0 670.9 677.6 672.5 676.0ZM310.0 616.5L310.0 570.0L295.5 570.0L281.0 570.0L281.0 616.5L281.0 663.0L295.5 663.0L310.0 663.0L310.0 616.5ZM165.5 660.9C170.7 659.4 176.5 653.6 178.2 648.0C179.1 644.7 179.5 636.1 179.5 615.5C179.5 590.8 179.3 586.9 177.7 582.8C175.5 577.2 170.5 572.5 165.3 571.1C160.3 569.7 111.7 569.7 106.7 571.1C101.5 572.5 96.5 577.2 94.3 582.8C92.7 586.9 92.5 590.9 92.5 616.0C92.5 640.9 92.7 645.1 94.3 649.1C96.4 654.6 100.4 658.7 105.6 660.5C110.6 662.3 159.4 662.6 165.5 660.9ZM273.0 649.5L273.0 637.0L250.5 637.0L228.0 637.0L228.0 603.5L228.0 570.0L206.5 570.0L185.0 570.0L185.0 582.5L185.0 595.0L191.5 595.0L198.0 595.0L198.0 628.5L198.0 662.0L235.5 662.0L273.0 662.0L273.0 649.5ZM411.1 616.5C420.4 591.8 428.0 571.2 428.0 570.8C428.0 570.3 421.4 570.0 413.2 570.0L398.5 570.0L388.3 600.1C382.6 616.7 377.8 629.6 377.6 628.9C377.4 628.1 372.8 614.6 367.5 598.8L357.7 570.0L336.4 570.0L315.0 570.0L315.0 582.5L315.0 594.9L326.1 595.2L337.2 595.5L349.1 627.5C355.7 645.1 361.2 660.1 361.5 660.8C361.8 661.8 365.7 662.0 378.1 661.8L394.3 661.5L411.1 616.5ZM463.0 643.5L463.0 625.0L479.0 625.0L495.0 625.0L495.0 643.5L495.0 662.0L509.0 662.0L523.0 662.0L523.0 623.0C523.0 592.3 522.7 583.2 521.6 580.7C519.9 576.5 515.0 572.4 510.2 571.0C505.3 569.7 452.7 569.7 447.8 571.0C443.0 572.4 438.1 576.5 436.4 580.7C435.3 583.2 435.0 590.3 435.0 610.5L435.0 637.0L428.5 637.0L422.0 637.0L422.0 649.5L422.0 662.0L442.5 662.0L463.0 662.0L463.0 643.5ZM569.0 645.0L569.0 628.0L584.0 628.0L599.0 628.0L599.0 645.0L599.0 662.0L613.1 662.0L627.2 662.0L626.8 642.6C626.5 621.3 626.3 620.8 619.6 617.3L616.7 615.8L620.3 613.7C625.8 610.6 627.0 607.0 627.0 594.3C627.0 581.0 625.0 575.9 618.5 572.6C614.7 570.6 612.6 570.5 577.8 570.2L541.0 569.9L541.0 603.4L541.0 637.0L534.5 637.0L528.0 637.0L528.0 649.5L528.0 662.0L548.5 662.0L569.0 662.0L569.0 645.0ZM721.0 649.5L721.0 637.0L697.5 637.0L674.0 637.0L674.0 631.5L674.0 626.0L697.5 626.0L721.0 626.0L721.0 616.0L721.0 606.0L697.5 606.0L674.0 606.0L674.0 600.5L674.0 595.0L698.0 595.0L722.0 595.0L722.0 582.5L722.0 570.0L677.0 570.0L632.0 570.0L632.0 582.5L632.0 595.0L638.5 595.0L645.0 595.0L645.0 628.5L645.0 662.0L683.0 662.0L721.0 662.0L721.0 649.5ZM817.7 659.8C819.4 658.8 821.9 656.6 823.2 654.8C825.3 651.7 825.5 650.4 825.8 635.0C826.1 619.5 826.0 618.2 823.8 614.0C819.8 606.2 817.5 605.6 790.2 605.2L767.0 604.9L767.0 599.9L767.0 595.0L793.5 595.0L820.0 595.0L820.0 582.4L820.0 569.9L786.8 570.2C753.6 570.5 753.5 570.5 748.6 573.0C740.1 577.3 739.6 578.7 739.2 597.2C738.7 617.3 739.7 620.7 746.8 624.2C751.2 626.4 752.9 626.5 774.8 626.8L798.0 627.2L798.0 632.1L798.0 637.0L762.0 637.0L726.0 637.0L726.0 649.5L726.0 662.1L770.2 661.8C810.0 661.5 814.8 661.3 817.7 659.8ZM121.0 616.0L121.0 595.0L136.0 595.0L151.0 595.0L151.0 616.0L151.0 637.0L136.0 637.0L121.0 637.0L121.0 616.0ZM569.0 601.0L569.0 595.0L584.0 595.0L599.0 595.0L599.0 601.0L599.0 607.0L584.0 607.0L569.0 607.0L569.0 601.0ZM463.0 600.5L463.0 595.0L479.0 595.0L495.0 595.0L495.0 600.5L495.0 606.0L479.0 606.0L463.0 606.0L463.0 600.5ZM685.0 515.5L685.0 483.0L674.5 483.0L664.0 483.0L664.0 515.5L664.0 548.0L674.5 548.0L685.0 548.0L685.0 515.5ZM111.8 525.2L111.4 503.5L116.0 522.5C118.5 533.0 120.9 542.7 121.3 544.2C122.0 547.0 122.2 547.0 130.0 547.0L137.9 547.0L138.9 543.2C139.4 541.2 141.8 531.3 144.2 521.2L148.6 503.0L148.2 525.0L147.8 547.0L157.9 547.0L168.0 547.0L168.0 515.0L168.0 483.0L153.7 483.0L139.4 483.0L135.1 501.8C132.7 512.1 130.6 521.2 130.3 522.0C130.0 522.8 129.2 521.0 128.6 518.0C127.9 515.0 125.9 505.9 124.0 497.8L120.6 483.0L106.3 483.0L92.0 483.0L92.0 515.0L92.0 547.0L102.1 547.0L112.3 547.0L111.8 525.2ZM233.0 538.5L233.0 530.0L216.5 530.0L200.0 530.0L200.0 526.0L200.0 522.0L216.5 522.0L233.0 522.0L233.0 515.0L233.0 508.0L216.5 508.0L200.0 508.0L200.0 504.0L200.0 500.0L217.0 500.0L234.0 500.0L234.0 491.5L234.0 483.0L202.5 483.0L171.0 483.0L171.0 491.4L171.0 499.9L175.2 500.2L179.5 500.5L179.8 523.8L180.0 547.0L206.5 547.0L233.0 547.0L233.0 538.5ZM287.0 523.5L287.0 500.0L296.5 500.0L306.0 500.0L306.0 491.5L306.0 483.0L271.5 483.0L237.0 483.0L237.0 491.5L237.0 500.0L251.5 500.0L266.0 500.0L266.0 523.5L266.0 547.0L276.5 547.0L287.0 547.0L287.0 523.5ZM333.2 534.2L333.5 521.5L344.2 521.2L355.0 520.9L355.0 534.0L355.0 547.0L365.5 547.0L376.0 547.0L375.9 520.8C375.9 491.5 375.4 488.9 370.1 485.3C366.8 483.1 366.0 483.0 344.6 483.0C312.7 483.0 313.0 482.8 313.0 512.0L313.0 530.0L308.5 530.0L304.0 530.0L304.0 538.5L304.0 547.0L318.5 547.0L332.9 547.0L333.2 534.2ZM442.0 538.5L442.0 530.0L426.5 530.0L411.0 530.0L411.0 506.5L411.0 483.0L396.0 483.0L381.0 483.0L381.0 491.5L381.0 500.0L385.0 500.0L389.0 500.0L389.0 523.5L389.0 547.0L415.5 547.0L442.0 547.0L442.0 538.5ZM507.1 544.7C512.4 541.1 512.9 538.5 512.9 509.2L513.0 483.0L503.0 483.0L493.0 483.0L492.8 506.2L492.5 529.5L481.5 529.5L470.5 529.5L470.2 506.2L470.0 483.0L455.5 483.0L441.0 483.0L441.0 491.5L441.0 500.0L445.5 500.0L450.0 500.0L450.0 518.0C450.0 538.4 450.8 541.7 456.2 545.0C459.2 546.8 461.2 547.0 481.6 547.0C503.0 547.0 503.8 546.9 507.1 544.7ZM546.2 535.2L546.5 523.5L556.8 523.2L567.0 522.9L567.0 535.0L567.0 547.0L577.0 547.0L587.0 547.0L587.0 534.5C587.0 521.0 586.2 517.9 582.1 516.0L579.5 514.8L582.3 513.4C583.8 512.5 585.5 510.8 586.0 509.4C587.6 505.4 587.2 492.3 585.5 489.0C582.6 483.3 580.7 483.0 552.0 483.0L526.0 483.0L526.0 506.5L526.0 530.0L522.0 530.0L518.0 530.0L518.0 538.5L518.0 547.0L532.0 547.0L545.9 547.0L546.2 535.2ZM649.6 545.5C655.4 543.1 657.0 538.2 657.0 521.8L657.0 508.0L647.0 508.0L637.0 508.0L637.0 519.0L637.0 530.1L625.8 529.8L614.5 529.5L614.2 514.8L613.9 500.0L635.0 500.0L656.0 500.0L656.0 491.5L656.0 483.0L630.4 483.0C592.9 483.0 594.5 481.6 594.5 515.0C594.5 547.7 593.7 546.9 625.3 547.0C641.3 547.0 646.9 546.7 649.6 545.5ZM751.0 538.5L751.0 530.0L732.0 530.0L713.0 530.0L713.0 515.0L713.0 500.0L732.5 500.0L752.0 500.0L752.0 491.5L752.0 483.0L728.2 483.0C702.1 483.0 699.9 483.4 695.6 489.3C693.6 492.0 693.5 493.5 693.5 515.0C693.5 536.5 693.6 538.0 695.6 540.7C699.9 546.5 702.2 547.0 727.8 547.0L751.0 547.0L751.0 538.5ZM784.0 534.0L784.0 521.0L795.0 521.0L806.0 521.0L806.0 534.0L806.0 547.0L816.0 547.0L826.0 547.0L826.0 519.6C826.0 492.8 826.0 492.2 823.7 488.9C819.9 483.3 818.7 483.0 794.7 483.0C771.3 483.0 768.5 483.5 765.8 488.3C764.9 489.8 764.3 496.8 764.0 510.0L763.5 529.5L759.2 529.8L755.0 530.1L755.0 538.6L755.0 547.0L769.5 547.0L784.0 547.0L784.0 534.0ZM546.7 508.3C546.3 508.0 546.0 505.9 546.0 503.8L546.0 500.0L556.5 500.0L567.0 500.0L567.0 504.5L567.0 509.0L557.2 509.0C551.8 509.0 547.0 508.7 546.7 508.3ZM333.0 504.0L333.0 500.0L344.0 500.0L355.0 500.0L355.0 504.0L355.0 508.0L344.0 508.0L333.0 508.0L333.0 504.0ZM784.0 504.0L784.0 500.0L795.0 500.0L806.0 500.0L806.0 504.0L806.0 508.0L795.0 508.0L784.0 508.0L784.0 504.0Z";
+const LOGO_VIEWBOX = { iso: "84 66 746 384", marca: "86 476 744 240", completo: "84 66 746 650" };
+function logoSVG(variante = "iso") {
+  if (LOGO_IMG) return `<img src="${LOGO_IMG}" alt="Metalúrgica Olivares" style="height:100%;width:auto;max-width:100%;object-fit:contain">`;
+  const [, , w, h] = LOGO_VIEWBOX[variante].split(" ");
+  const azul  = variante !== "marca" ? `<path fill="${LOGO_AZUL}" fill-rule="evenodd" d="${LOGO_PATH_AZUL}"/>` : "";
+  const negro = variante !== "iso"   ? `<path fill="${LOGO_NEGRO}" fill-rule="evenodd" d="${LOGO_PATH_NEGRO}"/>` : "";
+  return `<svg viewBox="${LOGO_VIEWBOX[variante]}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Metalúrgica Olivares"
+    style="display:block;height:100%;width:auto;max-width:100%;aspect-ratio:${w}/${h}">${azul}${negro}</svg>`;
+}
+document.querySelectorAll("[data-logo]").forEach(el => el.innerHTML = logoSVG(el.dataset.logo || "iso"));
+
+/* ==========================================================================
+   AUTENTICACIÓN
+   ========================================================================== */
+$("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("login-error"); err.classList.add("hidden");
+  const email = $("login-email").value.trim().toLowerCase();
+  if (!USUARIOS[email]) { err.textContent = "Este correo no está autorizado."; err.classList.remove("hidden"); return; }
+  $("login-btn").disabled = true; $("login-btn").textContent = "Ingresando…";
+  try {
+    await signInWithEmailAndPassword(auth, email, $("login-pass").value);
+  } catch (ex) {
+    const msg = {
+      "auth/invalid-credential": "Correo o contraseña incorrectos.",
+      "auth/wrong-password": "Correo o contraseña incorrectos.",
+      "auth/user-not-found": "Correo o contraseña incorrectos.",
+      "auth/too-many-requests": "Demasiados intentos. Esperá unos minutos.",
+      "auth/network-request-failed": "Sin conexión a internet."
+    }[ex.code] || ("Error: " + ex.code);
+    err.textContent = msg; err.classList.remove("hidden");
+  } finally {
+    $("login-btn").disabled = false; $("login-btn").textContent = "Ingresar";
+  }
+});
+
+$("reset-btn").addEventListener("click", async () => {
+  const email = $("login-email").value.trim().toLowerCase();
+  if (!USUARIOS[email]) { toast("Escribí primero tu correo autorizado."); return; }
+  try { await sendPasswordResetEmail(auth, email); toast("Te enviamos un correo para restablecer la contraseña."); }
+  catch (ex) { toast("No se pudo enviar: " + ex.code); }
+});
+
+$("logout-btn").addEventListener("click", () => signOut(auth));
+
+onAuthStateChanged(auth, (user) => {
+  if (unsubFichas) { unsubFichas(); unsubFichas = null; }
+  if (!user) { fichas = []; showView("view-login"); return; }
+  const email = (user.email || "").toLowerCase();
+  if (!USUARIOS[email]) { // Doble control: aunque alguien tenga cuenta, si no está en la lista se lo expulsa.
+    signOut(auth); showView("view-login");
+    $("login-error").textContent = "Usuario no autorizado."; $("login-error").classList.remove("hidden");
+    return;
+  }
+  usuarioNombre = USUARIOS[email];
+  $("user-name").textContent = usuarioNombre;
+  showView("view-app"); showBoard();
+  escucharFichas();
+});
+
+/* ==========================================================================
+   TIEMPO REAL (onSnapshot)
+   ========================================================================== */
+function escucharFichas() {
+  const q = query(fichasCol, orderBy("numero", "desc"));
+  unsubFichas = onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+    fichas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const dot = $("sync-dot");
+    const pendiente = snap.metadata.hasPendingWrites || snap.metadata.fromCache;
+    dot.className = "w-2.5 h-2.5 rounded-full " + (pendiente ? "bg-amber-400" : "bg-emerald-400");
+    dot.title = pendiente ? "Sincronizando / sin conexión" : "Sincronizado en tiempo real";
+    renderBoard();
+  }, (err) => {
+    console.error(err);
+    toast(err.code === "permission-denied" ? "Sin permiso: revisá las Reglas de Firestore." : "Error de conexión: " + err.code, 5000);
+  });
+}
+
+/* ==========================================================================
+   TABLERO
+   ========================================================================== */
+$("filters").innerHTML = [["todos", "Todos"], ...Object.entries(ESTADOS).map(([k, v]) => [k, `${v.emoji} ${v.corto}`])]
+  .map(([k, l]) => `<button class="chip ${k === "todos" ? "active" : ""}" data-filtro="${k}">${l}</button>`).join("");
+$("filters").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-filtro]"); if (!b) return;
+  filtroEstado = b.dataset.filtro;
+  document.querySelectorAll("#filters .chip").forEach(c => c.classList.toggle("active", c === b));
+  renderBoard();
+});
+$("search").addEventListener("input", renderBoard);
+
+function filtrarFichas() {
+  const q = $("search").value.trim().toLowerCase();
+  const qNum = q.replace(/[^0-9]/g, "");
+  return fichas.filter(f => {
+    if (filtroEstado !== "todos" && f.estado !== filtroEstado) return false;
+    if (!q) return true;
+    const texto = [f.cliente, componentesTexto(f), fmtNum(f.numero)].join(" ").toLowerCase();
+    return texto.includes(q) || (qNum && String(f.numero) === String(Number(qNum)));
+  });
+}
+
+function renderBoard() {
+  // Contadores
+  $("counters").innerHTML = Object.entries(ESTADOS).map(([k, v]) => {
+    const n = fichas.filter(f => f.estado === k).length;
+    return `<button data-filtro-card="${k}" class="bg-white border border-slate-200 rounded-xl p-3 text-left hover:border-mo-300">
+      <div class="text-xs font-semibold text-slate-500">${v.emoji} ${v.corto}</div>
+      <div class="text-2xl font-bold text-mo-900">${n}</div></button>`;
+  }).join("");
+
+  const lista = filtrarFichas();
+  $("empty").classList.toggle("hidden", lista.length > 0);
+
+  const ultima = (f) => {
+    const quien = f.modificadoPor || f.creadoPor || "—";
+    const cuando = fmtTs(f.modificadoEn || f.creadoEn);
+    return `<span class="font-medium">${esc(quien)}</span>${cuando ? `<div class="text-[11px] text-slate-400">${cuando}</div>` : ""}`;
+  };
+
+  $("table-body").innerHTML = lista.map(f => `
+    <tr class="hover:bg-slate-50 cursor-pointer" data-open="${f.id}">
+      <td class="px-3 py-2.5 font-mono font-bold text-mo-800 whitespace-nowrap">${fmtNum(f.numero)}</td>
+      <td class="px-3 py-2.5 whitespace-nowrap">${fmtFecha(f.fechaIngreso)}</td>
+      <td class="px-3 py-2.5 font-medium">${esc(f.cliente)}</td>
+      <td class="px-3 py-2.5 text-slate-600">${esc(componentesTexto(f))}</td>
+      <td class="px-3 py-2.5">${badgeHTML(f.estado, `data-estado-btn="${f.id}" title="Cambiar estado"`)}</td>
+      <td class="px-3 py-2.5 text-right whitespace-nowrap text-slate-600">${fmtMoney(f.costo)}</td>
+      <td class="px-3 py-2.5 text-right whitespace-nowrap font-semibold">${fmtMoney(f.precio)}</td>
+      <td class="px-3 py-2.5 text-xs">${ultima(f)}</td>
+      <td class="px-3 py-2.5 text-right whitespace-nowrap">
+        <button class="text-mo-700 hover:bg-mo-100 rounded px-2 py-1" data-print="${f.id}" title="Imprimir">🖨</button>
+      </td>
+    </tr>`).join("");
+
+  $("cards").innerHTML = lista.map(f => `
+    <div class="bg-white border border-slate-200 rounded-xl p-4 cursor-pointer hover:border-mo-300" data-open="${f.id}">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="font-mono font-bold text-mo-800">${fmtNum(f.numero)}</div>
+          <div class="font-semibold text-slate-900">${esc(f.cliente)}</div>
+          <div class="text-xs text-slate-500">${fmtFecha(f.fechaIngreso)} · ${esc(componentesTexto(f))}</div>
+        </div>
+        ${badgeHTML(f.estado, `data-estado-btn="${f.id}"`)}
+      </div>
+      <div class="flex justify-between text-sm mt-3 pt-3 border-t border-slate-100">
+        <div><span class="text-slate-500 text-xs">Costo</span><div>${fmtMoney(f.costo)}</div></div>
+        <div class="text-right"><span class="text-slate-500 text-xs">Precio a cobrar</span><div class="font-semibold">${fmtMoney(f.precio)}</div></div>
+      </div>
+      <div class="flex items-center justify-between mt-2 text-xs text-slate-500">
+        <div>Últ. edición: ${ultima(f)}</div>
+        <button class="text-mo-700 hover:bg-mo-100 rounded px-2 py-1 text-base" data-print="${f.id}">🖨</button>
+      </div>
+    </div>`).join("");
+}
+
+// Delegación de eventos del tablero
+document.addEventListener("click", (e) => {
+  const menu = $("estado-menu");
+  const estadoBtn = e.target.closest("[data-estado-btn]");
+  const opcion = e.target.closest("[data-set-estado]");
+  if (opcion) { cambiarEstado(opcion.dataset.id, opcion.dataset.setEstado); menu.classList.add("hidden"); return; }
+  if (estadoBtn) { e.stopPropagation(); abrirMenuEstado(estadoBtn); return; }
+  if (!menu.contains(e.target)) menu.classList.add("hidden");
+
+  const printB = e.target.closest("[data-print]");
+  if (printB) { const f = fichas.find(x => x.id === printB.dataset.print); if (f) imprimir(f, true); return; }
+  const card = e.target.closest("[data-filtro-card]");
+  if (card) { document.querySelector(`#filters [data-filtro="${card.dataset.filtroCard}"]`).click(); return; }
+  const open = e.target.closest("[data-open]");
+  if (open) abrirFicha(open.dataset.open);
+});
+
+function abrirMenuEstado(btn) {
+  const id = btn.dataset.estadoBtn;
+  const f = fichas.find(x => x.id === id); if (!f) return;
+  const menu = $("estado-menu");
+  menu.innerHTML = `<div class="text-[11px] font-semibold text-slate-400 uppercase px-2 py-1">${fmtNum(f.numero)} · Cambiar estado</div>` +
+    Object.entries(ESTADOS).map(([k, v]) =>
+      `<button data-set-estado="${k}" data-id="${id}" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-2 ${f.estado === k ? "bg-slate-50" : ""}">
+         <span class="badge st-${k}" style="cursor:pointer"><span class="dot"></span>${v.label}</span>${f.estado === k ? "✓" : ""}</button>`).join("");
+  const r = btn.getBoundingClientRect();
+  menu.classList.remove("hidden");
+  const top = Math.min(r.bottom + 6, window.innerHeight - menu.offsetHeight - 8);
+  const left = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8);
+  menu.style.top = top + "px"; menu.style.left = Math.max(8, left) + "px";
+}
+
+async function cambiarEstado(id, estado) {
+  try {
+    await updateDoc(doc(db, "fichas", id), { estado, modificadoPor: usuarioNombre, modificadoEn: serverTimestamp() });
+    toast("Estado actualizado: " + ESTADOS[estado].label);
+  } catch (ex) { toast("No se pudo actualizar: " + ex.code); }
+}
+
+/* ==========================================================================
+   FORMULARIO
+   ========================================================================== */
+$("dl-taller").innerHTML = PERSONAL_TALLER.map(n => `<option value="${esc(n)}">`).join("");
+
+$("estado-opts").innerHTML = Object.entries(ESTADOS).map(([k, v]) =>
+  `<label class="estado-opt" data-estado-opt="${k}"><input type="radio" name="estado" value="${k}">${v.emoji} ${v.label}</label>`).join("");
+$("estado-opts").addEventListener("change", pintarEstadoSel);
+function pintarEstadoSel() {
+  document.querySelectorAll("[data-estado-opt]").forEach(l => {
+    const k = l.dataset.estadoOpt;
+    l.className = "estado-opt" + (l.querySelector("input").checked ? " sel-" + k : "");
+  });
+}
+
+$("comp-opts").innerHTML = COMPONENTES.map(c =>
+  `<label class="flex items-center gap-2 border border-slate-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-mo-50 has-[:checked]:bg-mo-100 has-[:checked]:border-mo-400">
+     <input type="checkbox" name="comp" value="${c}" class="w-4 h-4 accent-mo-700"> <span class="font-medium">${c}</span></label>`).join("");
+
+const CAMPOS = ["acargo", "fechaIngreso", "cliente", "otro", "observaciones", "indicacion", "reparacion", "operario", "fechaFin", "notasCobro"];
+
+function showBoard() {
+  $("view-board").classList.remove("hidden-view");
+  $("view-form").classList.add("hidden-view");
+  editandoId = null;
+  window.scrollTo(0, 0);
+}
+$("back-btn").addEventListener("click", showBoard);
+$("new-btn").addEventListener("click", () => abrirFicha(null));
+
+function siguienteNumeroEstimado() {
+  return fichas.reduce((m, f) => Math.max(m, Number(f.numero) || 0), 0) + 1;
+}
+
+function abrirFicha(id) {
+  const f = id ? fichas.find(x => x.id === id) : null;
+  editandoId = f ? f.id : null;
+  $("ficha-form").reset();
+  $("form-title").textContent = f ? `Ficha ${fmtNum(f.numero)}` : "Nueva ficha";
+  $("delete-btn").classList.toggle("hidden", !f);
+
+  CAMPOS.forEach(c => $("f-" + c).value = f?.[c] ?? "");
+  $("f-numero").value = f?.numero ?? "";
+  $("f-numero").placeholder = f ? "" : "Automático (" + String(siguienteNumeroEstimado()).padStart(4, "0") + ")";
+  $("numero-hint").classList.toggle("hidden", !!f);
+  $("f-costo").value = f?.costo ?? "";
+  $("f-precio").value = f?.precio ?? "";
+  if (!f) { $("f-fechaIngreso").value = hoyISO(); $("f-acargo").value = usuarioNombre; }
+
+  const estado = f?.estado || "pendiente";
+  document.querySelector(`input[name=estado][value=${estado}]`).checked = true;
+  pintarEstadoSel();
+  document.querySelectorAll("input[name=comp]").forEach(cb => cb.checked = (f?.componentes || []).includes(cb.value));
+
+  $("audit-info").textContent = f
+    ? `Creada por ${f.creadoPor || "—"} ${fmtTs(f.creadoEn)}` + (f.modificadoPor ? ` · Última edición: ${f.modificadoPor} ${fmtTs(f.modificadoEn)}` : "")
+    : "";
+
+  $("view-board").classList.add("hidden-view");
+  $("view-form").classList.remove("hidden-view");
+  window.scrollTo(0, 0);
+}
+
+function leerFormulario() {
+  const data = {};
+  CAMPOS.forEach(c => data[c] = $("f-" + c).value.trim());
+  data.estado = document.querySelector("input[name=estado]:checked")?.value || "pendiente";
+  data.componentes = [...document.querySelectorAll("input[name=comp]:checked")].map(cb => cb.value);
+  data.costo = numOrNull($("f-costo").value);
+  data.precio = numOrNull($("f-precio").value);
+  return data;
+}
+
+$("ficha-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = leerFormulario();
+  const numManual = $("f-numero").value ? parseInt($("f-numero").value, 10) : null;
+
+  if (numManual && fichas.some(x => Number(x.numero) === numManual && x.id !== editandoId)) {
+    if (!confirm(`Ya existe una ficha ${fmtNum(numManual)}. ¿Guardar igual con el número repetido?`)) return;
+  }
+
+  const btn = $("save-btn"); btn.disabled = true; btn.textContent = "Guardando…";
+  try {
+    if (editandoId) {
+      if (numManual) data.numero = numManual;
+      await updateDoc(doc(db, "fichas", editandoId), { ...data, modificadoPor: usuarioNombre, modificadoEn: serverTimestamp() });
+      if (numManual) await actualizarContador(numManual);
+      toast("Ficha guardada ✔");
+    } else {
+      // Alta: el número se asigna en una transacción para que dos personas no obtengan el mismo número.
+      const nuevaRef = doc(fichasCol);
+      const numero = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(contadorRef);
+        const ultimo = snap.exists() ? Number(snap.data().ultimo) || 0 : 0;
+        const base = Math.max(ultimo, siguienteNumeroEstimado() - 1);
+        const n = numManual || base + 1;
+        tx.set(contadorRef, { ultimo: Math.max(base, n) });
+        tx.set(nuevaRef, { ...data, numero: n, creadoPor: usuarioNombre, creadoEn: serverTimestamp(),
+                           modificadoPor: usuarioNombre, modificadoEn: serverTimestamp() });
+        return n;
+      });
+      editandoId = nuevaRef.id;
+      $("f-numero").value = numero;
+      $("form-title").textContent = `Ficha ${fmtNum(numero)}`;
+      $("delete-btn").classList.remove("hidden");
+      $("numero-hint").classList.add("hidden");
+      toast(`Ficha ${fmtNum(numero)} creada ✔`);
+    }
+  } catch (ex) {
+    console.error(ex);
+    toast(ex.code === "unavailable" || ex.code === "failed-precondition"
+      ? "Sin conexión: para crear una ficha nueva se necesita internet (la numeración es compartida)."
+      : "Error al guardar: " + (ex.code || ex.message), 5000);
+  } finally { btn.disabled = false; btn.textContent = "Guardar"; }
+});
+
+async function actualizarContador(n) {
+  try {
+    await runTransaction(db, async (tx) => {
+      const s = await tx.get(contadorRef);
+      const ultimo = s.exists() ? Number(s.data().ultimo) || 0 : 0;
+      if (n > ultimo) tx.set(contadorRef, { ultimo: n });
+    });
+  } catch (_) { /* no crítico */ }
+}
+
+$("delete-btn").addEventListener("click", async () => {
+  if (!editandoId) return;
+  const f = fichas.find(x => x.id === editandoId);
+  if (!confirm(`¿Eliminar definitivamente la ficha ${fmtNum(f?.numero)} de ${f?.cliente || ""}?`)) return;
+  try { await deleteDoc(doc(db, "fichas", editandoId)); toast("Ficha eliminada"); showBoard(); }
+  catch (ex) { toast("No se pudo eliminar: " + ex.code); }
+});
+
+$("print-btn").addEventListener("click", () => {
+  const data = leerFormulario();
+  const f = editandoId ? fichas.find(x => x.id === editandoId) : {};
+  imprimir({ ...f, ...data, numero: $("f-numero").value || f?.numero || siguienteNumeroEstimado() }, $("print-precio").checked);
+});
+
+/* ==========================================================================
+   IMPRESIÓN A4 (el costo interno NUNCA se imprime)
+   ========================================================================== */
+function imprimir(f, incluirPrecio) {
+  const box = (label, val, cls = "") =>
+    `<div class="pa-box"><div class="pa-label">${label}</div><div class="pa-val ${cls}">${esc(val) || "&nbsp;"}</div></div>`;
+  const check = (c) => `<span style="margin-right:14px;white-space:nowrap">${(f.componentes || []).includes(c) ? "☑" : "☐"} ${c}</span>`;
+  const estadoActual = f.estado || "pendiente";
+
+  $("print-area").innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #0b4ea2;padding-bottom:8px;margin-bottom:10px">
+      <div style="height:58px">${logoSVG("iso")}</div>
+      <div style="height:58px;flex:1">${logoSVG("marca")}</div>
+      <div style="text-align:right">
+        <div style="font-size:9pt;font-weight:700;color:#0b4ea2">FICHA DE TRABAJO</div>
+        <div style="font-size:20pt;font-weight:800;font-family:monospace;border:2px solid #0b4ea2;border-radius:6px;padding:2px 10px;color:#231f20">${fmtNum(f.numero)}</div>
+      </div>
+    </div>
+
+    <div class="pa-box" style="display:flex;gap:16px;flex-wrap:wrap">
+      ${Object.entries(ESTADOS).map(([k, v]) => `<span style="font-weight:${k === estadoActual ? 800 : 400}">${k === estadoActual ? "☑" : "☐"} ${v.label}</span>`).join("")}
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+      ${box("Reparación a cargo de", f.acargo)}
+      ${box("Fecha de ingreso", fmtFecha(f.fechaIngreso))}
+      ${box("Cliente", f.cliente)}
+    </div>
+
+    <div class="pa-box"><div class="pa-label">Se trata de</div>
+      <div class="pa-val">${COMPONENTES.map(check).join("")}<span>${f.otro ? "☑ Otro: " + esc(f.otro) : "☐ Otro: ________"}</span></div>
+    </div>
+
+    ${box("Observaciones / Diagnóstico del cliente", f.observaciones, "pa-big")}
+    ${box("Indicación del trabajo", f.indicacion)}
+    ${box("Reparación consta de", f.reparacion, "pa-big")}
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px">
+      <div class="pa-box"><div class="pa-label">Firma / Nombre del operario</div><div class="pa-val" style="min-height:34pt">${esc(f.operario)}</div></div>
+      ${box("Fecha de finalización", fmtFecha(f.fechaFin))}
+    </div>
+
+    ${incluirPrecio ? `
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:6px">
+      <div class="pa-box"><div class="pa-label">Precio</div><div class="pa-val" style="font-size:13pt;font-weight:800">${fmtMoney(f.precio)}</div></div>
+      ${box("Notas de cobro / facturación", f.notasCobro)}
+    </div>` : ""}
+
+    <div style="display:flex;justify-content:space-between;margin-top:28px;font-size:9pt">
+      <div style="width:40%;border-top:1px solid #000;text-align:center;padding-top:3px">Firma del cliente</div>
+      <div style="width:40%;border-top:1px solid #000;text-align:center;padding-top:3px">Metalúrgica Olivares</div>
+    </div>
+    <div style="margin-top:10px;font-size:7.5pt;color:#64748b;text-align:right">Impreso el ${new Date().toLocaleString("es-AR")}</div>
+  `;
+  setTimeout(() => window.print(), 50);
+}
+
+/* Inicio: si Firebase no está configurado, avisar claramente */
+if (firebaseConfig.apiKey.startsWith("PEGAR")) {
+  showView("view-login");
+  $("login-error").textContent = "Falta configurar Firebase: pegá tus credenciales en 'firebaseConfig' dentro de index.html.";
+  $("login-error").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
