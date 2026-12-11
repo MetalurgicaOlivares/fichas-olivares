@@ -146,7 +146,6 @@
             <th class="text-left px-3 py-2.5">Cliente</th>
             <th class="text-left px-3 py-2.5">Componente</th>
             <th class="text-left px-3 py-2.5">Estado</th>
-            <th class="text-right px-3 py-2.5">Costo</th>
             <th class="text-right px-3 py-2.5">Precio a cobrar</th>
             <th class="text-left px-3 py-2.5">Última edición</th>
             <th class="px-3 py-2.5"></th>
@@ -240,22 +239,11 @@
         </div>
       </div>
 
-      <!-- Administrativa -->
-      <div class="card-sec border-mo-200 bg-mo-50/40">
-        <div class="sec-title">Sección administrativa <span class="normal-case font-medium text-slate-500 tracking-normal">· uso interno</span></div>
-        <div class="grid md:grid-cols-2 gap-4">
-          <div>
-            <label class="field-label" for="f-costo">Costo interno del trabajo ($) <span class="normal-case text-slate-400 font-medium">· no se imprime</span></label>
-            <input id="f-costo" type="number" min="0" step="0.01" class="field-input" placeholder="0,00">
-          </div>
-          <div>
-            <label class="field-label" for="f-precio">Precio a cobrar al cliente ($)</label>
-            <input id="f-precio" type="number" min="0" step="0.01" class="field-input" placeholder="0,00">
-          </div>
-          <div class="md:col-span-2">
-            <label class="field-label" for="f-notasCobro">Notas de cobro / facturación</label>
-            <input id="f-notasCobro" class="field-input" placeholder="Ej.: Factura A 0001-00001234 · Remito 567 · Pagó 50% seña">
-          </div>
+      <!-- Precio -->
+      <div class="card-sec">
+        <div class="max-w-xs">
+          <label class="field-label" for="f-precio">Precio a cobrar al cliente ($)</label>
+          <input id="f-precio" type="number" min="0" step="0.01" class="field-input" placeholder="0,00">
         </div>
       </div>
 
@@ -357,7 +345,9 @@ const fmtFecha = (iso) => { if (!iso) return "—"; const [y,m,d] = iso.split("-
 const fmtTs = (ts) => ts?.toDate ? ts.toDate().toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "";
 const hoyISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const numOrNull = (v) => v === "" || v === null ? null : Number(v);
-const componentesTexto = (f) => [...(f.componentes || []), f.otro].filter(Boolean).join(", ") || "—";
+const cantDe = (f, c) => Math.max(1, parseInt(f?.cantidades?.[c], 10) || 1);
+const compConCant = (f, c) => cantDe(f, c) > 1 ? `${cantDe(f, c)} × ${c}` : c;
+const componentesTexto = (f) => [...(f.componentes || []).map(c => compConCant(f, c)), f.otro].filter(Boolean).join(", ") || "—";
 const nombreDe = (email) => USUARIOS[(email || "").toLowerCase()] || email;
 
 function toast(msg, ms = 2600) {
@@ -507,7 +497,6 @@ function renderBoard() {
       <td class="px-3 py-2.5"><div class="font-medium">${esc(f.cliente)}</div>${personasTexto(f) ? `<div class="text-[11px] text-slate-500">${esc(personasTexto(f))}</div>` : ""}</td>
       <td class="px-3 py-2.5 text-slate-600">${esc(componentesTexto(f))}</td>
       <td class="px-3 py-2.5">${badgeHTML(f.estado, `data-estado-btn="${f.id}" title="Cambiar estado"`)}</td>
-      <td class="px-3 py-2.5 text-right whitespace-nowrap text-slate-600">${fmtMoney(f.costo)}</td>
       <td class="px-3 py-2.5 text-right whitespace-nowrap font-semibold">${fmtMoney(f.precio)}</td>
       <td class="px-3 py-2.5 text-xs">${ultima(f)}</td>
       <td class="px-3 py-2.5 text-right whitespace-nowrap">
@@ -526,8 +515,7 @@ function renderBoard() {
         </div>
         ${badgeHTML(f.estado, `data-estado-btn="${f.id}"`)}
       </div>
-      <div class="flex justify-between text-sm mt-3 pt-3 border-t border-slate-100">
-        <div><span class="text-slate-500 text-xs">Costo</span><div>${fmtMoney(f.costo)}</div></div>
+      <div class="flex justify-end text-sm mt-3 pt-3 border-t border-slate-100">
         <div class="text-right"><span class="text-slate-500 text-xs">Precio a cobrar</span><div class="font-semibold">${fmtMoney(f.precio)}</div></div>
       </div>
       <div class="flex items-center justify-between mt-2 text-xs text-slate-500">
@@ -592,10 +580,21 @@ function pintarEstadoSel() {
 }
 
 $("comp-opts").innerHTML = COMPONENTES.map(c =>
-  `<label class="flex items-center gap-2 border border-slate-300 rounded-lg px-3 py-2 cursor-pointer hover:bg-mo-50 has-[:checked]:bg-mo-100 has-[:checked]:border-mo-400">
-     <input type="checkbox" name="comp" value="${c}" class="w-4 h-4 accent-mo-700"> <span class="font-medium">${c}</span></label>`).join("");
+  `<div class="flex items-center gap-2 border border-slate-300 rounded-lg px-3 py-2 hover:bg-mo-50 has-[:checked]:bg-mo-100 has-[:checked]:border-mo-400">
+     <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="comp" value="${c}" class="w-4 h-4 accent-mo-700"> <span class="font-medium">${c}</span></label>
+     <span class="comp-cant hidden items-center gap-1 text-sm text-slate-600">Cant.
+       <input type="number" min="1" step="1" value="1" data-cant="${c}" class="w-16 border border-slate-300 rounded px-2 py-1 bg-white text-slate-900"></span>
+   </div>`).join("");
+function pintarCantidades() {
+  document.querySelectorAll("input[name=comp]").forEach(cb => {
+    const caja = cb.closest("div").querySelector(".comp-cant");
+    caja.classList.toggle("hidden", !cb.checked);
+    caja.classList.toggle("flex", cb.checked);
+  });
+}
+$("comp-opts").addEventListener("change", pintarCantidades);
 
-const CAMPOS = ["acargo", "fechaIngreso", "cliente", "otro", "observaciones", "indicacion", "reparacion", "operario", "fechaFin", "notasCobro"];
+const CAMPOS = ["acargo", "fechaIngreso", "cliente", "otro", "observaciones", "indicacion", "reparacion", "operario", "fechaFin"];
 
 function showBoard() {
   $("view-board").classList.remove("hidden-view");
@@ -621,7 +620,6 @@ function abrirFicha(id) {
   $("f-numero").value = f?.numero ?? "";
   $("f-numero").placeholder = f ? "" : "Automático (" + String(siguienteNumeroEstimado()).padStart(4, "0") + ")";
   $("numero-hint").classList.toggle("hidden", !!f);
-  $("f-costo").value = f?.costo ?? "";
   $("f-precio").value = f?.precio ?? "";
   if (!f) { $("f-fechaIngreso").value = hoyISO(); $("f-acargo").value = usuarioNombre; }
 
@@ -629,6 +627,8 @@ function abrirFicha(id) {
   document.querySelector(`input[name=estado][value=${estado}]`).checked = true;
   pintarEstadoSel();
   document.querySelectorAll("input[name=comp]").forEach(cb => cb.checked = (f?.componentes || []).includes(cb.value));
+  document.querySelectorAll("input[data-cant]").forEach(i => i.value = cantDe(f, i.dataset.cant));
+  pintarCantidades();
 
   $("audit-info").textContent = f
     ? `Creada por ${f.creadoPor || "—"} ${fmtTs(f.creadoEn)}` + (f.modificadoPor ? ` · Última edición: ${f.modificadoPor} ${fmtTs(f.modificadoEn)}` : "")
@@ -644,7 +644,8 @@ function leerFormulario() {
   CAMPOS.forEach(c => data[c] = $("f-" + c).value.trim());
   data.estado = document.querySelector("input[name=estado]:checked")?.value || "pendiente";
   data.componentes = [...document.querySelectorAll("input[name=comp]:checked")].map(cb => cb.value);
-  data.costo = numOrNull($("f-costo").value);
+  data.cantidades = {};
+  data.componentes.forEach(c => data.cantidades[c] = Math.max(1, parseInt(document.querySelector(`input[data-cant="${c}"]`).value, 10) || 1));
   data.precio = numOrNull($("f-precio").value);
   return data;
 }
@@ -723,7 +724,7 @@ $("print-btn").addEventListener("click", () => {
 function imprimir(f, incluirPrecio) {
   const box = (label, val, cls = "") =>
     `<div class="pa-box"><div class="pa-label">${label}</div><div class="pa-val ${cls}">${esc(val) || "&nbsp;"}</div></div>`;
-  const check = (c) => `<span style="margin-right:14px;white-space:nowrap">${(f.componentes || []).includes(c) ? "☑" : "☐"} ${c}</span>`;
+  const check = (c) => `<span style="margin-right:14px;white-space:nowrap">${(f.componentes || []).includes(c) ? "☑ " + esc(compConCant(f, c)) : "☐ " + c}</span>`;
   const estadoActual = f.estado || "pendiente";
 
   $("print-area").innerHTML = `
@@ -762,7 +763,6 @@ function imprimir(f, incluirPrecio) {
     ${incluirPrecio ? `
     <div style="display:grid;grid-template-columns:1fr 2fr;gap:6px">
       <div class="pa-box"><div class="pa-label">Precio</div><div class="pa-val" style="font-size:13pt;font-weight:800">${fmtMoney(f.precio)}</div></div>
-      ${box("Notas de cobro / facturación", f.notasCobro)}
     </div>` : ""}
 
     <div style="display:flex;justify-content:space-between;margin-top:28px;font-size:9pt">
