@@ -224,7 +224,8 @@
           </div>
           <div>
             <label class="field-label" for="f-reparacion">Reparación consta de</label>
-            <textarea id="f-reparacion" rows="7" class="field-input"></textarea>
+            <div id="det-reparacion" class="grid gap-3 mb-3"></div>
+            <textarea id="f-reparacion" rows="5" class="field-input" placeholder="Otros detalles de la reparación"></textarea>
           </div>
           <div class="grid md:grid-cols-2 gap-4">
             <div>
@@ -592,7 +593,44 @@ function pintarCantidades() {
     caja.classList.toggle("flex", cb.checked);
   });
 }
-$("comp-opts").addEventListener("change", pintarCantidades);
+$("comp-opts").addEventListener("change", () => { pintarCantidades(); pintarDetalles(); });
+
+/* Detalle por unidad en "Reparación consta de" */
+const DATOS_BOMBA = [["toma", "Toma"], ["eje", "Eje"], ["marca", "Marca"]];
+const DETALLE_CAMPOS = {
+  Manguera: [["medida", "Medida"], ["tipo", "Tipo de manguera"], ["largo", "Largo"], ["terminal1", "Terminal 1"], ["terminal2", "Terminal 2"]],
+  Bomba: DATOS_BOMBA,
+  Motor: DATOS_BOMBA,
+  Comando: [["marca", "Marca"], ["vias", "N° de vías"]],
+};
+let detallesTrabajo = {};
+function leerDetalles() {
+  document.querySelectorAll("#det-reparacion [data-det]").forEach(i => {
+    const [c, n, k] = i.dataset.det.split("|");
+    detallesTrabajo[c] = detallesTrabajo[c] || [];
+    detallesTrabajo[c][n] = detallesTrabajo[c][n] || {};
+    detallesTrabajo[c][n][k] = i.value.trim();
+  });
+}
+function compsConDetalle() {
+  return [...document.querySelectorAll("input[name=comp]:checked")].map(cb => cb.value)
+    .filter(c => DETALLE_CAMPOS[c])
+    .map(c => [c, Math.max(1, parseInt(document.querySelector(`input[data-cant="${c}"]`).value, 10) || 1)]);
+}
+function pintarDetalles() {
+  leerDetalles();
+  $("det-reparacion").innerHTML = compsConDetalle().map(([c, cant]) =>
+    Array.from({ length: cant }, (_, n) => `
+      <div class="border border-mo-200 bg-mo-50/40 rounded-lg p-3">
+        <div class="text-sm font-bold text-mo-800 mb-2">${c}${cant > 1 ? " " + (n + 1) : ""}</div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-${DETALLE_CAMPOS[c].length > 3 ? 5 : 3} gap-2">
+          ${DETALLE_CAMPOS[c].map(([k, lbl]) => `
+            <label class="text-xs text-slate-600">${lbl}
+              <input data-det="${c}|${n}|${k}" value="${esc(detallesTrabajo[c]?.[n]?.[k] ?? "")}" class="field-input mt-1"></label>`).join("")}
+        </div>
+      </div>`).join("")).join("");
+}
+document.addEventListener("input", (e) => { if (e.target.matches?.("input[data-cant]")) pintarDetalles(); });
 
 const CAMPOS = ["acargo", "fechaIngreso", "cliente", "otro", "observaciones", "indicacion", "reparacion", "operario", "fechaFin"];
 
@@ -629,6 +667,9 @@ function abrirFicha(id) {
   document.querySelectorAll("input[name=comp]").forEach(cb => cb.checked = (f?.componentes || []).includes(cb.value));
   document.querySelectorAll("input[data-cant]").forEach(i => i.value = cantDe(f, i.dataset.cant));
   pintarCantidades();
+  $("det-reparacion").innerHTML = "";
+  detallesTrabajo = JSON.parse(JSON.stringify(f?.detalles || {}));
+  pintarDetalles();
 
   $("audit-info").textContent = f
     ? `Creada por ${f.creadoPor || "—"} ${fmtTs(f.creadoEn)}` + (f.modificadoPor ? ` · Última edición: ${f.modificadoPor} ${fmtTs(f.modificadoEn)}` : "")
@@ -646,6 +687,15 @@ function leerFormulario() {
   data.componentes = [...document.querySelectorAll("input[name=comp]:checked")].map(cb => cb.value);
   data.cantidades = {};
   data.componentes.forEach(c => data.cantidades[c] = Math.max(1, parseInt(document.querySelector(`input[data-cant="${c}"]`).value, 10) || 1));
+  leerDetalles();
+  data.detalles = {};
+  compsConDetalle().forEach(([c, cant]) => {
+    data.detalles[c] = Array.from({ length: cant }, (_, n) => {
+      const u = {};
+      DETALLE_CAMPOS[c].forEach(([k]) => u[k] = detallesTrabajo[c]?.[n]?.[k] || "");
+      return u;
+    });
+  });
   data.precio = numOrNull($("f-precio").value);
   return data;
 }
@@ -721,6 +771,19 @@ $("print-btn").addEventListener("click", () => {
 /* ==========================================================================
    IMPRESIÓN A4 (el costo interno NUNCA se imprime)
    ========================================================================== */
+function detallesImpresion(f) {
+  const lineas = [];
+  Object.keys(DETALLE_CAMPOS).forEach(c => {
+    if (!(f.componentes || []).includes(c)) return;
+    const unidades = f.detalles?.[c] || [];
+    unidades.forEach((u, n) => {
+      const datos = DETALLE_CAMPOS[c].map(([k, lbl]) => `${lbl}: <b>${esc(u?.[k]) || "______"}</b>`).join(" · ");
+      lineas.push(`<div style="margin-bottom:3px">• <b>${c}${unidades.length > 1 ? " " + (n + 1) : ""}</b> — ${datos}</div>`);
+    });
+  });
+  return lineas.length ? `<div style="margin-bottom:6px">${lineas.join("")}</div>` : "";
+}
+
 function imprimir(f, incluirPrecio) {
   const box = (label, val, cls = "") =>
     `<div class="pa-box"><div class="pa-label">${label}</div><div class="pa-val ${cls}">${esc(val) || "&nbsp;"}</div></div>`;
@@ -753,7 +816,9 @@ function imprimir(f, incluirPrecio) {
 
     ${box("Observaciones / Diagnóstico del cliente", f.observaciones, "pa-big")}
     ${box("Indicación del trabajo", f.indicacion)}
-    ${box("Reparación consta de", f.reparacion, "pa-big")}
+    <div class="pa-box"><div class="pa-label">Reparación consta de</div>
+      <div class="pa-val pa-big">${detallesImpresion(f)}${esc(f.reparacion) || (detallesImpresion(f) ? "" : "&nbsp;")}</div>
+    </div>
 
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px">
       <div class="pa-box"><div class="pa-label">Reparado por</div><div class="pa-val" style="min-height:34pt">${esc(f.operario)}</div></div>
