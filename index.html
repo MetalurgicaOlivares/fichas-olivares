@@ -597,20 +597,36 @@ $("comp-opts").addEventListener("change", () => { pintarCantidades(); pintarDeta
 
 /* Detalle por unidad en "Reparación consta de" */
 const DATOS_BOMBA = [["toma", "Toma"], ["eje", "Eje"], ["marca", "Marca"]];
+// Tercer elemento "mm": el campo lleva la unidad fija (se escribe solo el número)
 const DETALLE_CAMPOS = {
-  Cilindro: [["vastago", "Vástago"], ["camisaInt", "Diámetro interno camisa"], ["camisaExt", "Diámetro externo camisa"], ["abierto", "Cilindro abierto"], ["cerrado", "Cilindro cerrado"]],
+  Cilindro: [["vastago", "Vástago", "mm"], ["camisaInt", "Diámetro Interno Camisa", "mm"], ["camisaExt", "Diámetro Externo Camisa", "mm"],
+             ["abierto", "Cilindro Abierto", "mm"], ["cerrado", "Cilindro Cerrado", "mm"], ["carrera", "Carrera Cilindro", "mm"]],
   Manguera: [["medida", "Medida"], ["tipo", "Tipo de manguera"], ["largo", "Largo"], ["terminal1", "Terminal 1"], ["terminal2", "Terminal 2"]],
   Bomba: DATOS_BOMBA,
   Motor: DATOS_BOMBA,
   Comando: [["marca", "Marca"], ["vias", "N° de vías"]],
 };
+// Repuestos usados por unidad: cada uno con varias filas {medida, cant}
+const REPUESTOS = {
+  Cilindro: [["polypak", "Polypak"], ["wiper", "Wiper"], ["oring", "Oring"]],
+};
+const sinMm = (v) => String(v ?? "").replace(/\s*mm\s*$/i, "").trim();
 let detallesTrabajo = {};
+function unidad(c, n) {
+  detallesTrabajo[c] = detallesTrabajo[c] || [];
+  return detallesTrabajo[c][n] = detallesTrabajo[c][n] || {};
+}
 function leerDetalles() {
   document.querySelectorAll("#det-reparacion [data-det]").forEach(i => {
     const [c, n, k] = i.dataset.det.split("|");
-    detallesTrabajo[c] = detallesTrabajo[c] || [];
-    detallesTrabajo[c][n] = detallesTrabajo[c][n] || {};
-    detallesTrabajo[c][n][k] = i.value.trim();
+    unidad(c, n)[k] = i.dataset.mm ? sinMm(i.value) : i.value.trim();
+  });
+  document.querySelectorAll("#det-reparacion [data-rep]").forEach(i => {
+    const [c, n, t, r, k] = i.dataset.rep.split("|");
+    const u = unidad(c, n);
+    u[t] = Array.isArray(u[t]) ? u[t] : [];
+    u[t][r] = u[t][r] || {};
+    u[t][r][k] = i.value.trim();
   });
 }
 function compsConDetalle() {
@@ -618,20 +634,62 @@ function compsConDetalle() {
     .filter(c => DETALLE_CAMPOS[c])
     .map(c => [c, Math.max(1, parseInt(document.querySelector(`input[data-cant="${c}"]`).value, 10) || 1)]);
 }
-function pintarDetalles() {
-  leerDetalles();
+function columnas(n) {
+  return n >= 6 ? "sm:grid-cols-3 lg:grid-cols-6" : n > 3 ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-2 lg:grid-cols-3";
+}
+function htmlRepuestos(c, n) {
+  if (!REPUESTOS[c]) return "";
+  const u = detallesTrabajo[c]?.[n] || {};
+  return `<div class="grid sm:grid-cols-3 gap-2 mt-3">${REPUESTOS[c].map(([t, lbl]) => {
+    const filas = Array.isArray(u[t]) && u[t].length ? u[t] : [{}];
+    return `<div class="border border-slate-200 bg-white rounded-lg p-2">
+      <div class="text-xs font-bold text-mo-800 mb-1">${lbl}</div>
+      <div class="flex gap-1 text-[11px] text-slate-500 mb-1"><span class="flex-1">Medida</span><span class="w-16">Cantidad</span><span class="w-6"></span></div>
+      ${filas.map((f, r) => `
+        <div class="flex gap-1 mb-1 items-center">
+          <input data-rep="${c}|${n}|${t}|${r}|medida" value="${esc(f?.medida ?? "")}" class="field-input flex-1 min-w-0">
+          <input data-rep="${c}|${n}|${t}|${r}|cant" value="${esc(f?.cant ?? "")}" type="number" min="0" inputmode="numeric" class="field-input w-16">
+          <button type="button" data-rep-del="${c}|${n}|${t}|${r}" title="Quitar" class="w-6 text-slate-400 hover:text-red-600 text-lg leading-none">×</button>
+        </div>`).join("")}
+      <button type="button" data-rep-add="${c}|${n}|${t}" class="text-xs text-mo-700 hover:underline mt-1">+ Agregar otra medida</button>
+    </div>`;
+  }).join("")}</div>`;
+}
+function pintarDetalles(leer = true) {
+  if (leer) leerDetalles();
   $("det-reparacion").innerHTML = compsConDetalle().map(([c, cant]) =>
     Array.from({ length: cant }, (_, n) => `
       <div class="border border-mo-200 bg-mo-50/40 rounded-lg p-3">
         <div class="text-sm font-bold text-mo-800 mb-2">${c}${cant > 1 ? " " + (n + 1) : ""}</div>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-${DETALLE_CAMPOS[c].length > 3 ? 5 : 3} gap-2">
-          ${DETALLE_CAMPOS[c].map(([k, lbl]) => `
-            <label class="text-xs text-slate-600">${lbl}
-              <input data-det="${c}|${n}|${k}" value="${esc(detallesTrabajo[c]?.[n]?.[k] ?? "")}" class="field-input mt-1"></label>`).join("")}
+        <div class="grid ${columnas(DETALLE_CAMPOS[c].length)} gap-2">
+          ${DETALLE_CAMPOS[c].map(([k, lbl, um]) => {
+            const v = detallesTrabajo[c]?.[n]?.[k] ?? "";
+            return um
+              ? `<label class="text-xs text-slate-600">${lbl}
+                  <div class="relative mt-1">
+                    <input data-det="${c}|${n}|${k}" data-mm="1" value="${esc(sinMm(v))}" inputmode="decimal" class="field-input pr-10">
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">${um}</span>
+                  </div></label>`
+              : `<label class="text-xs text-slate-600">${lbl}
+                  <input data-det="${c}|${n}|${k}" value="${esc(v)}" class="field-input mt-1"></label>`;
+          }).join("")}
         </div>
+        ${htmlRepuestos(c, n)}
       </div>`).join("")).join("");
 }
 document.addEventListener("input", (e) => { if (e.target.matches?.("input[data-cant]")) pintarDetalles(); });
+$("det-reparacion").addEventListener("click", (e) => {
+  const add = e.target.closest("[data-rep-add]"), del = e.target.closest("[data-rep-del]");
+  if (!add && !del) return;
+  e.preventDefault();
+  leerDetalles();
+  const [c, n, t, r] = (add || del).dataset[add ? "repAdd" : "repDel"].split("|");
+  const u = unidad(c, n);
+  u[t] = Array.isArray(u[t]) && u[t].length ? u[t] : [{}];
+  if (add) u[t].push({});
+  else { u[t].splice(Number(r), 1); if (!u[t].length) u[t].push({}); }
+  pintarDetalles(false);
+});
 
 const CAMPOS = ["acargo", "fechaIngreso", "cliente", "otro", "observaciones", "indicacion", "reparacion", "operario", "fechaFin"];
 
@@ -694,6 +752,11 @@ function leerFormulario() {
     data.detalles[c] = Array.from({ length: cant }, (_, n) => {
       const u = {};
       DETALLE_CAMPOS[c].forEach(([k]) => u[k] = detallesTrabajo[c]?.[n]?.[k] || "");
+      (REPUESTOS[c] || []).forEach(([t]) => {
+        const filas = detallesTrabajo[c]?.[n]?.[t];
+        u[t] = (Array.isArray(filas) ? filas : []).filter(f => f && (f.medida || f.cant))
+          .map(f => ({ medida: f.medida || "", cant: f.cant || "" }));
+      });
       return u;
     });
   });
@@ -778,8 +841,16 @@ function detallesImpresion(f) {
     if (!(f.componentes || []).includes(c)) return;
     const unidades = f.detalles?.[c] || [];
     unidades.forEach((u, n) => {
-      const datos = DETALLE_CAMPOS[c].map(([k, lbl]) => `${lbl}: <b>${esc(u?.[k]) || "______"}</b>`).join(" · ");
-      lineas.push(`<div style="margin-bottom:3px">• <b>${c}${unidades.length > 1 ? " " + (n + 1) : ""}</b> — ${datos}</div>`);
+      const datos = DETALLE_CAMPOS[c].map(([k, lbl, um]) => {
+        const v = um ? sinMm(u?.[k]) : u?.[k];
+        return `${lbl}: <b>${v ? esc(v) + (um ? " " + um : "") : "______"}</b>`;
+      }).join(" · ");
+      const reps = (REPUESTOS[c] || []).map(([t, lbl]) => {
+        const filas = (Array.isArray(u?.[t]) ? u[t] : []).filter(f => f && (f.medida || f.cant));
+        return filas.length ? `${lbl}: <b>${filas.map(f => esc(f.medida || "—") + (f.cant ? " × " + esc(f.cant) : "")).join("; ")}</b>` : "";
+      }).filter(Boolean);
+      lineas.push(`<div style="margin-bottom:3px">• <b>${c}${unidades.length > 1 ? " " + (n + 1) : ""}</b> — ${datos}` +
+        (reps.length ? `<div style="margin-left:14px">${reps.join(" &nbsp;|&nbsp; ")}</div>` : "") + `</div>`);
     });
   });
   return lineas.length ? `<div style="margin-bottom:6px">${lineas.join("")}</div>` : "";
