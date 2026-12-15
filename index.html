@@ -608,7 +608,7 @@ const DETALLE_CAMPOS = {
 };
 // Repuestos usados por unidad: cada uno con varias filas {medida, cant}
 const REPUESTOS = {
-  Cilindro: [["polypak", "Polypak"], ["wiper", "Wiper"], ["oring", "Oring"]],
+  Cilindro: [["polypak", "Polypak"], ["wiper", "Wiper"], ["oring", "Oring"], ["respaldo", "Respaldo"]],
 };
 const sinMm = (v) => String(v ?? "").replace(/\s*mm\s*$/i, "").trim();
 let detallesTrabajo = {};
@@ -640,7 +640,7 @@ function columnas(n) {
 function htmlRepuestos(c, n) {
   if (!REPUESTOS[c]) return "";
   const u = detallesTrabajo[c]?.[n] || {};
-  return `<div class="grid sm:grid-cols-3 gap-2 mt-3">${REPUESTOS[c].map(([t, lbl]) => {
+  return `<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-3">${REPUESTOS[c].map(([t, lbl]) => {
     const filas = Array.isArray(u[t]) && u[t].length ? u[t] : [{}];
     return `<div class="border border-slate-200 bg-white rounded-lg p-2">
       <div class="text-xs font-bold text-mo-800 mb-1">${lbl}</div>
