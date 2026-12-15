@@ -598,6 +598,7 @@ $("comp-opts").addEventListener("change", () => { pintarCantidades(); pintarDeta
 /* Detalle por unidad en "Reparación consta de" */
 const DATOS_BOMBA = [["toma", "Toma"], ["eje", "Eje"], ["marca", "Marca"]];
 const DETALLE_CAMPOS = {
+  Cilindro: [["vastago", "Vástago"], ["camisaInt", "Diámetro interno camisa"], ["camisaExt", "Diámetro externo camisa"], ["abierto", "Cilindro abierto"], ["cerrado", "Cilindro cerrado"]],
   Manguera: [["medida", "Medida"], ["tipo", "Tipo de manguera"], ["largo", "Largo"], ["terminal1", "Terminal 1"], ["terminal2", "Terminal 2"]],
   Bomba: DATOS_BOMBA,
   Motor: DATOS_BOMBA,
