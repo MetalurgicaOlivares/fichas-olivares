@@ -245,6 +245,7 @@
         <div class="max-w-xs">
           <label class="field-label" for="f-precio">Precio a cobrar al cliente ($)</label>
           <input id="f-precio" type="number" min="0" step="0.01" class="field-input" placeholder="0,00">
+          <p class="text-xs text-slate-500 mt-1">Si cargás precio en cada ítem, acá se suma solo.</p>
         </div>
       </div>
 
@@ -676,8 +677,23 @@ function pintarDetalles(leer = true) {
           }).join("")}
         </div>
         ${htmlRepuestos(c, n)}
+        <div class="grid sm:grid-cols-4 gap-2 mt-3">
+          <label class="text-xs text-slate-600 sm:col-span-3">Observaciones
+            <input data-det="${c}|${n}|obs" value="${esc(detallesTrabajo[c]?.[n]?.obs ?? "")}" class="field-input mt-1"></label>
+          <label class="text-xs text-slate-600">Precio ($)
+            <input data-det="${c}|${n}|precio" value="${esc(detallesTrabajo[c]?.[n]?.precio ?? "")}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" class="field-input mt-1"></label>
+        </div>
       </div>`).join("")).join("");
+  sumarPrecios();
 }
+// Si algún ítem tiene precio, el precio total es la suma de todos
+function sumarPrecios() {
+  const vals = [...document.querySelectorAll('#det-reparacion [data-det$="|precio"]')].map(i => i.value.trim()).filter(v => v !== "");
+  if (!vals.length) return;
+  const total = vals.reduce((a, v) => a + (Number(v) || 0), 0);
+  $("f-precio").value = Math.round(total * 100) / 100;
+}
+document.addEventListener("input", (e) => { if (e.target.matches?.('#det-reparacion [data-det$="|precio"]')) sumarPrecios(); });
 document.addEventListener("input", (e) => { if (e.target.matches?.("input[data-cant]")) pintarDetalles(); });
 $("det-reparacion").addEventListener("click", (e) => {
   const add = e.target.closest("[data-rep-add]"), del = e.target.closest("[data-rep-del]");
@@ -753,6 +769,8 @@ function leerFormulario() {
     data.detalles[c] = Array.from({ length: cant }, (_, n) => {
       const u = {};
       DETALLE_CAMPOS[c].forEach(([k]) => u[k] = detallesTrabajo[c]?.[n]?.[k] || "");
+      u.obs = detallesTrabajo[c]?.[n]?.obs || "";
+      u.precio = numOrNull(detallesTrabajo[c]?.[n]?.precio ?? "");
       (REPUESTOS[c] || []).forEach(([t]) => {
         const filas = detallesTrabajo[c]?.[n]?.[t];
         u[t] = (Array.isArray(filas) ? filas : []).filter(f => f && (f.medida || f.cant))
@@ -836,7 +854,7 @@ $("print-btn").addEventListener("click", () => {
 /* ==========================================================================
    IMPRESIÓN A4 (el costo interno NUNCA se imprime)
    ========================================================================== */
-function detallesImpresion(f) {
+function detallesImpresion(f, conPrecio = true) {
   const lineas = [];
   Object.keys(DETALLE_CAMPOS).forEach(c => {
     if (!(f.componentes || []).includes(c)) return;
@@ -851,7 +869,9 @@ function detallesImpresion(f) {
         return filas.length ? `${lbl}: <b>${filas.map(f => esc(f.medida || "—") + (f.cant ? " × " + esc(f.cant) : "")).join("; ")}</b>` : "";
       }).filter(Boolean);
       lineas.push(`<div style="margin-bottom:3px">• <b>${c}${unidades.length > 1 ? " " + (n + 1) : ""}</b> — ${datos}` +
-        (reps.length ? `<div style="margin-left:14px">${reps.join(" &nbsp;|&nbsp; ")}</div>` : "") + `</div>`);
+        (reps.length ? `<div style="margin-left:14px">${reps.join(" &nbsp;|&nbsp; ")}</div>` : "") +
+        (u?.obs ? `<div style="margin-left:14px">Observaciones: <i>${esc(u.obs)}</i></div>` : "") +
+        (conPrecio && u?.precio !== null && u?.precio !== undefined && u?.precio !== "" ? `<div style="margin-left:14px">Precio: <b>${fmtMoney(u.precio)}</b></div>` : "") + `</div>`);
     });
   });
   return lineas.length ? `<div style="margin-bottom:6px">${lineas.join("")}</div>` : "";
@@ -890,7 +910,7 @@ function imprimir(f, incluirPrecio) {
     ${box("Observaciones / Diagnóstico del cliente", f.observaciones, "pa-big")}
     ${box("Indicación del trabajo", f.indicacion)}
     <div class="pa-box"><div class="pa-label">Reparación consta de</div>
-      <div class="pa-val pa-big">${detallesImpresion(f)}${esc(f.reparacion) || (detallesImpresion(f) ? "" : "&nbsp;")}</div>
+      <div class="pa-val pa-big">${detallesImpresion(f, incluirPrecio)}${esc(f.reparacion) || (detallesImpresion(f, incluirPrecio) ? "" : "&nbsp;")}</div>
     </div>
 
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px">
