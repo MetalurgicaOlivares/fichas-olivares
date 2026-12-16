@@ -327,7 +327,7 @@ const ESTADOS = {
   presupuestado: { label: "Trabajo Presupuestado", corto: "Presupuestados", emoji: "🟠" },
   cobrado:       { label: "Trabajo Cobrado",       corto: "Cobrados",       emoji: "🟢" }
 };
-const COMPONENTES = ["Cilindro", "Bomba", "Manguera", "Motor", "Comando"];
+const COMPONENTES = ["Cilindro", "Bomba", "Manguera", "Motor", "Comando", "Dirección Hidrostática"];
 
 /* ---------------- Estado de la app ---------------- */
 let fichas = [];
@@ -599,12 +599,13 @@ $("comp-opts").addEventListener("change", () => { pintarCantidades(); pintarDeta
 const DATOS_BOMBA = [["toma", "Toma"], ["eje", "Eje"], ["marca", "Marca"]];
 // Tercer elemento "mm": el campo lleva la unidad fija (se escribe solo el número)
 const DETALLE_CAMPOS = {
-  Cilindro: [["vastago", "Vástago", "mm"], ["camisaInt", "Diámetro Interno Camisa", "mm"], ["camisaExt", "Diámetro Externo Camisa", "mm"],
+  Cilindro: [["marca", "Marca"], ["vastago", "Vástago", "mm"], ["camisaInt", "Diámetro Interno Camisa", "mm"], ["camisaExt", "Diámetro Externo Camisa", "mm"],
              ["abierto", "Cilindro Abierto", "mm"], ["cerrado", "Cilindro Cerrado", "mm"], ["carrera", "Carrera Cilindro", "mm"]],
-  Manguera: [["medida", "Medida"], ["tipo", "Tipo de manguera"], ["largo", "Largo"], ["terminal1", "Terminal 1"], ["terminal2", "Terminal 2"]],
+  Manguera: [["marca", "Marca"], ["medida", "Medida"], ["tipo", "Tipo de manguera"], ["largo", "Largo"], ["terminal1", "Terminal 1"], ["terminal2", "Terminal 2"]],
   Bomba: DATOS_BOMBA,
   Motor: DATOS_BOMBA,
   Comando: [["marca", "Marca"], ["vias", "N° de vías"]],
+  "Dirección Hidrostática": [["marca", "Marca"]],
 };
 // Repuestos usados por unidad: cada uno con varias filas {medida, cant}
 const REPUESTOS = {
@@ -635,7 +636,7 @@ function compsConDetalle() {
     .map(c => [c, Math.max(1, parseInt(document.querySelector(`input[data-cant="${c}"]`).value, 10) || 1)]);
 }
 function columnas(n) {
-  return n >= 6 ? "sm:grid-cols-3 lg:grid-cols-6" : n > 3 ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-2 lg:grid-cols-3";
+  return n >= 7 ? "sm:grid-cols-2 lg:grid-cols-4" : n >= 6 ? "sm:grid-cols-3 lg:grid-cols-6" : n > 3 ? "sm:grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-2 lg:grid-cols-3";
 }
 function htmlRepuestos(c, n) {
   if (!REPUESTOS[c]) return "";
@@ -670,8 +671,8 @@ function pintarDetalles(leer = true) {
                     <input data-det="${c}|${n}|${k}" data-mm="1" value="${esc(sinMm(v))}" inputmode="decimal" class="field-input pr-10">
                     <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">${um}</span>
                   </div></label>`
-              : `<label class="text-xs text-slate-600">${lbl}
-                  <input data-det="${c}|${n}|${k}" value="${esc(v)}" class="field-input mt-1"></label>`;
+              : `<label class="text-xs text-slate-600">${lbl}${k === "marca" ? ' <span class="text-red-600">*</span>' : ""}
+                  <input data-det="${c}|${n}|${k}" value="${esc(v)}" ${k === "marca" ? "required" : ""} class="field-input mt-1"></label>`;
           }).join("")}
         </div>
         ${htmlRepuestos(c, n)}
