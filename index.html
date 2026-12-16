@@ -230,7 +230,7 @@
           <div class="grid md:grid-cols-2 gap-4">
             <div>
               <label class="field-label" for="f-operario">Reparado por</label>
-              <input id="f-operario" list="dl-taller" class="field-input" placeholder="Operario que realizó el trabajo">
+              <input id="f-operario" list="dl-operarios" class="field-input" placeholder="Se completa con lo elegido en cada ítem">
             </div>
             <div>
               <label class="field-label" for="f-fechaFin">Fecha de finalización</label>
@@ -260,6 +260,7 @@
 </div>
 
 <datalist id="dl-taller"></datalist>
+<datalist id="dl-operarios"></datalist>
 
 <!-- Menú flotante para cambiar estado con un clic -->
 <div id="estado-menu" class="hidden fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 w-56"></div>
@@ -298,6 +299,8 @@ const USUARIOS = {
 /* Nombres para el selector rápido "Recibido por" / "Reparado por".
    Podés agregar operarios del taller que no usan el sistema. */
 const PERSONAL_TALLER = ["Leandro", "Laura", "Donato"];
+/* Operarios que reparan (selector "Reparado por" de cada ítem). */
+const OPERARIOS = ["Walter", "Sebastián", "Eduardo"];
 
 /* Logo: null = usa el logo oficial vectorizado (más abajo). Para usar un archivo en su lugar:
    const LOGO_IMG = 'logo.png';   o   const LOGO_IMG = 'data:image/png;base64,...'; */
@@ -569,6 +572,7 @@ async function cambiarEstado(id, estado) {
 /* ==========================================================================
    FORMULARIO
    ========================================================================== */
+$("dl-operarios").innerHTML = OPERARIOS.map(n => `<option value="${esc(n)}">`).join("");
 $("dl-taller").innerHTML = PERSONAL_TALLER.map(n => `<option value="${esc(n)}">`).join("");
 
 $("estado-opts").innerHTML = Object.entries(ESTADOS).map(([k, v]) =>
@@ -677,15 +681,29 @@ function pintarDetalles(leer = true) {
           }).join("")}
         </div>
         ${htmlRepuestos(c, n)}
-        <div class="grid sm:grid-cols-4 gap-2 mt-3">
-          <label class="text-xs text-slate-600 sm:col-span-3">Observaciones
-            <input data-det="${c}|${n}|obs" value="${esc(detallesTrabajo[c]?.[n]?.obs ?? "")}" class="field-input mt-1"></label>
+        <div class="grid sm:grid-cols-2 gap-2 mt-3">
+          <label class="text-xs text-slate-600 sm:col-span-2">Observaciones
+            <textarea data-det="${c}|${n}|obs" rows="3" data-autogrow="1" class="field-input mt-1 resize-y" style="min-height:5rem;overflow:hidden">${esc(detallesTrabajo[c]?.[n]?.obs ?? "")}</textarea></label>
+          <label class="text-xs text-slate-600">Reparado por
+            <select data-det="${c}|${n}|reparo" class="field-input mt-1">
+              <option value="">— Elegir —</option>
+              ${OPERARIOS.map(o => `<option ${(detallesTrabajo[c]?.[n]?.reparo ?? "") === o ? "selected" : ""}>${o}</option>`).join("")}
+            </select></label>
           <label class="text-xs text-slate-600">Precio ($)
             <input data-det="${c}|${n}|precio" value="${esc(detallesTrabajo[c]?.[n]?.precio ?? "")}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" class="field-input mt-1"></label>
         </div>
       </div>`).join("")).join("");
   sumarPrecios();
+  document.querySelectorAll("#det-reparacion textarea[data-autogrow]").forEach(autoAlto);
 }
+function autoAlto(t) { t.style.height = "auto"; t.style.height = Math.max(t.scrollHeight + 2, 80) + "px"; }
+// "Reparado por" general = los operarios elegidos en cada ítem
+function sumarOperarios() {
+  const nombres = [...new Set([...document.querySelectorAll('#det-reparacion [data-det$="|reparo"]')].map(s => s.value).filter(Boolean))];
+  if (nombres.length) $("f-operario").value = nombres.join(" y ");
+}
+document.addEventListener("change", (e) => { if (e.target.matches?.('#det-reparacion [data-det$="|reparo"]')) sumarOperarios(); });
+document.addEventListener("input", (e) => { if (e.target.matches?.("#det-reparacion textarea[data-autogrow]")) autoAlto(e.target); });
 // Si algún ítem tiene precio, el precio total es la suma de todos
 function sumarPrecios() {
   const vals = [...document.querySelectorAll('#det-reparacion [data-det$="|precio"]')].map(i => i.value.trim()).filter(v => v !== "");
@@ -753,6 +771,7 @@ function abrirFicha(id) {
 
   $("view-board").classList.add("hidden-view");
   $("view-form").classList.remove("hidden-view");
+  document.querySelectorAll("#det-reparacion textarea[data-autogrow]").forEach(autoAlto);
   window.scrollTo(0, 0);
 }
 
@@ -770,6 +789,7 @@ function leerFormulario() {
       const u = {};
       DETALLE_CAMPOS[c].forEach(([k]) => u[k] = detallesTrabajo[c]?.[n]?.[k] || "");
       u.obs = detallesTrabajo[c]?.[n]?.obs || "";
+      u.reparo = detallesTrabajo[c]?.[n]?.reparo || "";
       u.precio = numOrNull(detallesTrabajo[c]?.[n]?.precio ?? "");
       (REPUESTOS[c] || []).forEach(([t]) => {
         const filas = detallesTrabajo[c]?.[n]?.[t];
@@ -870,7 +890,8 @@ function detallesImpresion(f, conPrecio = true) {
       }).filter(Boolean);
       lineas.push(`<div style="margin-bottom:3px">• <b>${c}${unidades.length > 1 ? " " + (n + 1) : ""}</b> — ${datos}` +
         (reps.length ? `<div style="margin-left:14px">${reps.join(" &nbsp;|&nbsp; ")}</div>` : "") +
-        (u?.obs ? `<div style="margin-left:14px">Observaciones: <i>${esc(u.obs)}</i></div>` : "") +
+        (u?.obs ? `<div style="margin-left:14px;white-space:pre-wrap">Observaciones: <i>${esc(u.obs)}</i></div>` : "") +
+        (u?.reparo ? `<div style="margin-left:14px">Reparado por: <b>${esc(u.reparo)}</b></div>` : "") +
         (conPrecio && u?.precio !== null && u?.precio !== undefined && u?.precio !== "" ? `<div style="margin-left:14px">Precio: <b>${fmtMoney(u.precio)}</b></div>` : "") + `</div>`);
     });
   });
